@@ -217,6 +217,21 @@ async function main() {
   const channel = process.env.FR3JB_BROWSER || "msedge";
   const browser = await chromium.launch({ channel, headless: true });
   try {
+    const foliage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await foliage.goto(entry);
+    const frond = foliage.locator(".edge-foliage__frond").first();
+    assert.ok(await frond.isVisible());
+    assert.ok(await frond.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
+    await foliage.mouse.move(120, 360);
+    await foliage.mouse.move(40, 445, { steps: 7 });
+    await foliage.waitForFunction(() => Math.abs(parseFloat(document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt"))) > 1);
+    await foliage.waitForFunction(() => document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt") === "0.00deg");
+    await foliage.emulateMedia({ reducedMotion: "reduce" });
+    await foliage.mouse.move(120, 360);
+    await foliage.mouse.move(40, 445, { steps: 7 });
+    assert.equal(await frond.evaluate((image) => image.style.getPropertyValue("--frond-tilt")), "");
+    assert.equal(await foliage.locator(".edge-foliage").evaluate((layer) => getComputedStyle(layer).pointerEvents), "none");
+    await foliage.close();
     for (const width of [320, 390, 768, 820, 1200, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       page.on("pageerror", (error) => { throw error; });

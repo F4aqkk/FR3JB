@@ -190,3 +190,33 @@ input:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:1px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
 .shell:focus{outline:none}
+.edge-foliage{
+  position:fixed;
+  z-index:1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.edge-foliage__side{
+  position:absolute;
+  width:clamp(130px,13vw,208px);
+  opacity:.68;
+}
+.edge-foliage__side--left{
+  --frond-rest:-15deg;
+  left:clamp(-93px,-5.7vw,-57px);
+  top:58%;
+}
+.edge-foliage__side--right{
+  --frond-rest:16deg;
+  right:clamp(-83px,-5.2vw,-51px);
+  top:20%;
+  transform:scaleX(-1);
+}
+.edge-foliage__frond{
+  transform-origin:0 55%;
+  transform:rotate(calc(var(--frond-rest) + var(--frond-tilt, 0deg)));
+}
+@media(max-width:669px){
+  .edge-foliage{display:none}
+}

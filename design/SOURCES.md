@@ -29,5 +29,6 @@
 ## Материалы прототипа
 
 - Портрет и три пейзажа созданы в ImageGen для проекта и сохранены в WebP. Это авторские концепт-иллюстрации персонажа и мест действия.
+- Пальмовые листья по краям браузерного прототипа созданы в ImageGen и сохранены в WebP с прозрачным фоном.
 - Схема островов Рук и иконки сделаны для проекта. Схема показывает связь мест с заданиями в условном масштабе.
 - Тексты написаны своими словами. Названия и порядок игровых действий сверены по страницам [Make a Break for It](https://farcry.fandom.com/wiki/Make_a_Break_for_It), [Down in Amanaki Town](https://farcry.fandom.com/wiki/Down_in_Amanaki_Town) и [Mushrooms in the Deep](https://farcry.fandom.com/wiki/Mushrooms_in_the_Deep).
