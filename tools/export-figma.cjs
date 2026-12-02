@@ -5,7 +5,7 @@ const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "..");
-const entry = pathToFileURL(path.join(root, "prototype", "index.html")).href;
+const entry = pathToFileURL(path.join(root, "index.html")).href;
 const builds = [
   { name: "Десктоп", width: 1440, height: 900 },
   { name: "Планшет", width: 820, height: 1024 },

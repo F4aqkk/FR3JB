@@ -6,9 +6,9 @@
 - [Far Cry 3 — Steam](https://store.steampowered.com/app/220240/). Скриншоты служат референсом для береговых пейзажей и глубины изображения.
 - [Firewatch — Campo Santo](https://www.firewatchgame.com/). Референс для разделения пейзажа на тёмные планы и небольшого тёплого акцента.
 
-![Побережье и рельеф](../prototype/assets/coast.webp)
-![Поселение на сваях](../prototype/assets/village.webp)
-![Грот и свет](../prototype/assets/cave.webp)
+![Побережье и рельеф](../assets/coast.webp)
+![Поселение на сваях](../assets/village.webp)
+![Грот и свет](../assets/cave.webp)
 
 ## Визуальный стиль
 
@@ -23,8 +23,8 @@
 
 Тёмная зелень связывает экран с джунглями. Янтарный акцент выделяет действия и место на карте. Светлый текст на тёмных поверхностях помогает читать длинные инструкции. Manrope задаёт характер заголовкам, а Inter работает в абзацах, кнопках и полях. Оба шрифта поддерживают кириллицу.
 
-- [Manrope, Google Fonts](https://fonts.google.com/specimen/Manrope) и [лицензия OFL](../prototype/assets/OFL-manrope.txt).
-- [Inter, Google Fonts](https://fonts.google.com/specimen/Inter) и [лицензия OFL](../prototype/assets/OFL-inter.txt).
+- [Manrope, Google Fonts](https://fonts.google.com/specimen/Manrope) и [лицензия OFL](../assets/OFL-manrope.txt).
+- [Inter, Google Fonts](https://fonts.google.com/specimen/Inter) и [лицензия OFL](../assets/OFL-inter.txt).
 
 ## Материалы прототипа
 

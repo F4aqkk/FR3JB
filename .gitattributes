@@ -3,5 +3,5 @@
 *.jpg binary
 *.webp binary
 *.woff2 binary
-prototype/assets/OFL-*.txt -whitespace
+assets/OFL-*.txt -whitespace
 figma/code.js linguist-generated=true

@@ -9,7 +9,7 @@ from PIL import Image
 root = Path(__file__).resolve().parent.parent
 figma = root / "figma"
 assets = {}
-for source in sorted((root / "prototype" / "assets").glob("*.webp")):
+for source in sorted((root / "assets").glob("*.webp")):
     if source.stem == "palm-fronds":
         continue
     with Image.open(source) as image:
