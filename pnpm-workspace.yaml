@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - stylelint@18.2.0

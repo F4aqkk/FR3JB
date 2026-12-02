@@ -3,13 +3,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
+const { chromium, firefox } = require("playwright");
 const root = path.resolve(__dirname, "..");
-const entry = pathToFileURL(path.join(root, "index.html")).href;
+const site = process.env.FR3JB_TEST_URL || pathToFileURL(path.join(root, "index.html")).href;
+const preview = new URL(site);
+preview.searchParams.set("preview", "1");
+const entry = preview.href;
 const builds = [
   { name: "Десктоп", width: 1440, height: 900 },
   { name: "Планшет", width: 820, height: 1024 },
-  { name: "Телефон", width: 390, height: 844 }
+  { name: "Телефон", width: 390, height: 844 },
 ];
 const missions = ["escape", "amanaki", "cave"];
 const photos = ["Побережье Рук", "Окрестности Аманаки", "Прибрежная пещера"];
@@ -22,8 +25,10 @@ function readLayers({ selector, overlay }) {
   const asset = (src) => src.split("/").pop();
   const transparent = (paint) => paint === "rgba(0, 0, 0, 0)" || paint === "transparent";
   const relative = (rect, origin) => ({
-    x: round(rect.x - origin.x), y: round(rect.y - origin.y),
-    w: round(rect.width), h: round(rect.height)
+    x: round(rect.x - origin.x),
+    y: round(rect.y - origin.y),
+    w: round(rect.width),
+    h: round(rect.height),
   });
   const controlAction = (node) => {
     if (node.id === "menu-open") return "overlay:menu";
@@ -43,7 +48,8 @@ function readLayers({ selector, overlay }) {
       if (href === "#map") return "screen:map-escape";
       if (href.startsWith("#")) return "screen:" + href.slice(1);
       if (href.startsWith("https://")) return "url:" + href;
-      if (href.endsWith("SOURCES.md")) return "url:https://github.com/F4aqkk/FR3JB/blob/main/design/SOURCES.md";
+      if (href.endsWith("SOURCES.md"))
+        return "url:https://github.com/F4aqkk/FR3JB/blob/main/design/SOURCES.md";
     }
     return undefined;
   };
@@ -61,21 +67,38 @@ function readLayers({ selector, overlay }) {
         last.text += textNode.textContent[i];
         last.right = rect.right;
       } else {
-        lines.push({ top: rect.top, left: rect.left, right: rect.right, h: rect.height, text: textNode.textContent[i] });
+        lines.push({
+          top: rect.top,
+          left: rect.left,
+          right: rect.right,
+          h: rect.height,
+          text: textNode.textContent[i],
+        });
       }
     }
-    return lines.filter((line) => line.text.trim()).map((line) => ({
-      kind: "text", x: round(line.left - origin.x), y: round(line.top - origin.y),
-      w: round(line.right - line.left), h: round(line.h), text: line.text,
-      family: style.fontFamily.split(",")[0].trim().replace(/["']/g, ""), size: parseFloat(style.fontSize),
-      weight: Number(style.fontWeight), color: style.color, spacing: parseFloat(style.letterSpacing) || 0
-    }));
+    return lines
+      .filter((line) => line.text.trim())
+      .map((line) => ({
+        kind: "text",
+        x: round(line.left - origin.x),
+        y: round(line.top - origin.y),
+        w: round(line.right - line.left),
+        h: round(line.h),
+        text: line.text,
+        family: style.fontFamily.split(",")[0].trim().replace(/["']/g, ""),
+        size: parseFloat(style.fontSize),
+        weight: Number(style.fontWeight),
+        color: style.color,
+        spacing: parseFloat(style.letterSpacing) || 0,
+      }));
   };
-  const scope = "header, main, section, article, aside, footer, dialog, label, form, p, h1, h2, h3, .gallery-caption, [data-icon], .tip, .hero-image, .gallery, .timeline, .map-figure";
+  const scope =
+    "header, main, section, article, aside, footer, dialog, label, form, p, h1, h2, h3, .gallery__caption, [data-icon], .guide__tip, .hero__image, .gallery, .timeline, .atlas__figure";
   function walk(node, origin) {
     const style = comp(node);
     const rect = node.getBoundingClientRect();
-    if (style.display === "none" || style.visibility === "hidden" || (!rect.width && !rect.height)) return [];
+    if (style.display === "none" || style.visibility === "hidden" || (!rect.width && !rect.height))
+      return [];
     const pos = relative(rect, origin);
     if (node instanceof SVGElement) {
       if (node.nodeName !== "svg") return [];
@@ -83,7 +106,9 @@ function readLayers({ selector, overlay }) {
       vector.setAttribute("width", pos.w);
       vector.setAttribute("height", pos.h);
       vector.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-      return [{ ...pos, kind: "svg", svg: vector.outerHTML.replaceAll("currentColor", style.color) }];
+      return [
+        { ...pos, kind: "svg", svg: vector.outerHTML.replaceAll("currentColor", style.color) },
+      ];
     }
     if (node instanceof HTMLImageElement) {
       return [{ ...pos, kind: "image", asset: asset(node.src), fit: style.objectFit }];
@@ -92,46 +117,102 @@ function readLayers({ selector, overlay }) {
     const radius = parseFloat(style.borderTopLeftRadius);
     const fill = transparent(style.backgroundColor) ? null : style.backgroundColor;
     const focused = node.matches("input:focus, textarea:focus");
-    const border = focused ? comp(node).getPropertyValue("--amber").trim() : transparent(style.borderTopColor) || style.borderTopStyle === "none" ? null : style.borderTopColor;
+    const border = focused
+      ? comp(node).getPropertyValue("--amber").trim()
+      : transparent(style.borderTopColor) || style.borderTopStyle === "none"
+        ? null
+        : style.borderTopColor;
     const field = node.matches("input, textarea");
     const asGroup = action || fill || border || node.matches(scope) || field;
     const innerOrigin = asGroup ? rect : origin;
     const kids = [];
     if (node.matches("li")) {
       const number = [...node.parentElement.children].indexOf(node) + 1;
-      kids.push({ kind: "text", x: pos.x - 20, y: pos.y + 3, w: 17, h: 22, text: number + ".", family: "Inter", size: 16, weight: 400, color: style.color, spacing: 0 });
+      kids.push({
+        kind: "text",
+        x: pos.x - 20,
+        y: pos.y + 3,
+        w: 17,
+        h: 22,
+        text: number + ".",
+        family: "Inter",
+        size: 16,
+        weight: 400,
+        color: style.color,
+        spacing: 0,
+      });
     }
     if (field) {
       const x = parseFloat(style.paddingLeft) + 1;
       const y = parseFloat(style.paddingTop) + 1;
-      kids.push({ kind: "text", x, y, w: pos.w - x * 2, h: 22, text: node.value || node.placeholder, family: "Inter", size: parseFloat(style.fontSize), weight: Number(style.fontWeight), color: node.value ? style.color : comp(node).getPropertyValue("--muted").trim(), spacing: 0 });
+      kids.push({
+        kind: "text",
+        x,
+        y,
+        w: pos.w - x * 2,
+        h: 22,
+        text: node.value || node.placeholder,
+        family: "Inter",
+        size: parseFloat(style.fontSize),
+        weight: Number(style.fontWeight),
+        color: node.value ? style.color : comp(node).getPropertyValue("--muted").trim(),
+        spacing: 0,
+      });
     }
     for (const child of node.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) kids.push(...textLines(child, innerOrigin, style));
       if (child.nodeType === Node.ELEMENT_NODE) kids.push(...walk(child, innerOrigin));
     }
-    if (node.classList.contains("hero-image")) kids.push({ kind: "shade", x: 0, y: 0, w: pos.w, h: pos.h, mobile: window.innerWidth < 670 });
+    if (node.classList.contains("hero__image"))
+      kids.push({ kind: "shade", x: 0, y: 0, w: pos.w, h: pos.h, mobile: window.innerWidth < 670 });
     if (!asGroup) return kids;
     const tag = node.tagName.toLowerCase();
-    const name = node.id || node.classList[0] || tag;
-    const reusable = node.matches(".button, .small-button, .icon-button, .number-link, .episode, .gallery-card, .drawer nav a");
-    return [{
-      ...pos, kind: "frame", name, fill, border, radius,
-      borderWidth: focused ? 2 : border ? parseFloat(style.borderTopWidth) : 0,
-      clip: style.overflow === "hidden" || style.overflow === "clip",
-      action, reusable, children: kids
-    }];
+    const className = node.classList[0];
+    const legacyNames = {
+      "site-header": "top",
+      "button--small": "small-button",
+      "button--icon": "icon-button",
+      "item-index__link": "number-link",
+      gallery__item: "gallery-card",
+    };
+    const name = node.id || legacyNames[className] || className || tag;
+    const reusable = node.matches(
+      ".button, .button--small, .button--icon, .item-index__link, .episode, .gallery__item, .drawer nav a",
+    );
+    return [
+      {
+        ...pos,
+        kind: "frame",
+        name,
+        fill,
+        border,
+        radius,
+        borderWidth: focused ? 2 : border ? parseFloat(style.borderTopWidth) : 0,
+        clip: style.overflow === "hidden" || style.overflow === "clip",
+        action,
+        reusable,
+        children: kids,
+      },
+    ];
   }
-  return overlay ? walk(element, rootRect) : [...walk(document.querySelector(".top"), rootRect), ...walk(document.querySelector("main"), rootRect)];
+  return overlay
+    ? walk(element, rootRect)
+    : [...document.querySelectorAll(".site-header, main, .site-footer")].flatMap((node) =>
+        walk(node, rootRect),
+      );
 }
 
 async function paint(page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].filter((img) => img.src).map(async (img) => {
-      img.loading = "eager";
-      await img.decode();
-    }));
+    await Promise.all(
+      [...document.images]
+        .filter((img) => img.src)
+        .map(async (img) => {
+          img.loading = "eager";
+          await img.decode();
+        }),
+    );
   });
 }
 
@@ -145,7 +226,7 @@ async function screen(page, id, key, extras = {}) {
     await paint(page);
   }
   if (extras.feedback) {
-    await page.locator(".footer [data-feedback]").click();
+    await page.locator(".site-footer [data-feedback]").click();
     const form = page.locator("#feedback-form");
     if (extras.feedback === "error") await form.getByRole("button", { name: "Отправить" }).click();
     if (["focus", "success"].includes(extras.feedback)) {
@@ -153,15 +234,27 @@ async function screen(page, id, key, extras = {}) {
       await form.getByLabel("Email").fill("anna@example.com");
       await form.getByLabel("Сообщение").fill("Добавьте подсказку к пещере.");
       await form.getByLabel("Email").focus();
-      if (extras.feedback === "success") await form.getByRole("button", { name: "Отправить" }).click();
+      if (extras.feedback === "success")
+        await form.getByRole("button", { name: "Отправить" }).click();
     }
   }
   await paint(page);
-  const selector = extras.menu ? "#menu" : extras.feedback ? "#feedback" : extras.photo !== undefined ? "#lightbox" : "body";
+  const selector = extras.menu
+    ? "#menu"
+    : extras.feedback
+      ? "#feedback"
+      : extras.photo !== undefined
+        ? "#lightbox"
+        : "body";
   const overlay = selector !== "body";
   const layers = await page.evaluate(readLayers, { selector, overlay });
   assert.ok(layers.length, key);
-  return { key, layers, overlay, height: await page.evaluate(() => document.documentElement.scrollHeight) };
+  return {
+    key,
+    layers,
+    overlay,
+    height: await page.evaluate(() => document.documentElement.scrollHeight),
+  };
 }
 
 async function check(page, width) {
@@ -169,7 +262,7 @@ async function check(page, width) {
   await paint(page);
   const fit = () => page.evaluate(() => document.documentElement.scrollWidth === innerWidth);
   assert.ok(await fit());
-  assert.equal(await page.locator("#map-image").getAttribute("src"), null);
+  assert.equal(await page.locator(".atlas__figure > img").count(), 0);
   await page.getByRole("button", { name: "Меню", exact: true }).click();
   assert.ok(await page.locator("#menu").isVisible());
   await page.keyboard.press("Escape");
@@ -178,8 +271,9 @@ async function check(page, width) {
   await page.getByRole("navigation").getByRole("link", { name: /Гайды/ }).click();
   await page.locator("#view-guides").waitFor({ state: "visible" });
   await page.locator('#guide-links [href="#guide-cave"]').click();
-  await page.locator('.guide-card [href="#map-cave"]').click();
+  await page.locator('.guide__card [href="#map-cave"]').click();
   await page.getByRole("heading", { name: "Пещера у дома доктора" }).waitFor({ state: "visible" });
+  await page.locator(".atlas__figure > img").evaluate((image) => image.decode());
   assert.ok(await fit());
   await page.getByRole("button", { name: "Деревня Аманаки" }).click();
   await page.locator('#place [href="#guide-amanaki"]').click();
@@ -196,7 +290,7 @@ async function check(page, width) {
   assert.equal(await page.locator("#counter").innerText(), "3 из 3");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#lightbox").isVisible(), false);
-  await page.locator(".footer [data-feedback]").click();
+  await page.locator(".site-footer [data-feedback]").click();
   await page.getByRole("button", { name: /Отправить/ }).click();
   assert.equal(await page.locator("#name-error").innerText(), "Заполни это поле.");
   await page.locator('[name="name"]').fill("Анна");
@@ -213,31 +307,120 @@ async function check(page, width) {
   console.log("Сценарии пройдены:", width + " px");
 }
 
+async function checkFeedbackTransport(page) {
+  const mockEndpoint = "https://formspree.io/f/fr3jbtest";
+  let requests = 0;
+  let allowFirstReply;
+  const firstReply = new Promise((resolve) => {
+    allowFirstReply = resolve;
+  });
+  await page.route(mockEndpoint, async (route) => {
+    requests++;
+    assert.equal(route.request().method(), "POST");
+    assert.equal(route.request().headers().accept, "application/json");
+    const payload = route.request().postData();
+    for (const field of ["name", "email", "message"])
+      assert.ok(payload.includes('name="' + field + '"'));
+    assert.ok(payload.includes("anna@example.com"));
+    if (requests === 1) {
+      await firstReply;
+      await route.fulfill({ status: 429, json: {}, headers: { "access-control-allow-origin": "*" } });
+    } else if (requests === 2) {
+      await route.abort("failed");
+    } else {
+      await route.fulfill({ status: 200, json: { ok: true }, headers: { "access-control-allow-origin": "*" } });
+    }
+  });
+  await page.goto(site);
+  await page.locator(".site-footer [data-feedback]").click();
+  const name = page.locator('[name="name"]');
+  const email = page.locator('[name="email"]');
+  const message = page.locator('[name="message"]');
+  const submit = page.locator('#feedback-form button[type="submit"]');
+  const alert = page.getByRole("alert");
+  await name.fill("Анна");
+  await email.fill("anna@example.com");
+  await message.fill("Проверка отправки");
+  await submit.click();
+  assert.match(await alert.innerText(), /адрес формы.*не подключён/i);
+  assert.equal(requests, 0);
+  await page
+    .locator("#feedback-form")
+    .evaluate((form, endpoint) => form.setAttribute("action", endpoint), mockEndpoint);
+  await submit.click();
+  assert.equal(await submit.isEnabled(), false);
+  await page.locator("#feedback-form").evaluate((form) => form.requestSubmit());
+  allowFirstReply();
+  await alert.filter({ hasText: "Слишком много попыток" }).waitFor();
+  assert.equal(requests, 1);
+  assert.equal(await message.inputValue(), "Проверка отправки");
+  await submit.click();
+  await alert.filter({ hasText: "Не удалось связаться" }).waitFor();
+  await submit.click();
+  await page.getByRole("status").filter({ hasText: "Сообщение отправлено." }).waitFor();
+  assert.equal(requests, 3);
+  assert.equal(await message.inputValue(), "");
+  console.log("Отправка: без адреса, ограничение, ошибка сети и успешный ответ проверены");
+}
+
 async function main() {
   const channel = process.env.FR3JB_BROWSER || "msedge";
-  const browser = await chromium.launch({ channel, headless: true });
+  const browser =
+    channel === "firefox"
+      ? await firefox.launch({ headless: true })
+      : await chromium.launch({ channel, headless: true });
   try {
     const foliage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await foliage.goto(entry);
+    await foliage.locator(".episode.card--revealed").first().waitFor({ state: "visible" });
     const frond = foliage.locator(".edge-foliage__frond").first();
     assert.ok(await frond.isVisible());
-    assert.ok(await frond.evaluate(async (image) => { await image.decode(); return image.naturalWidth > 0; }));
+    assert.ok(
+      await frond.evaluate(async (image) => {
+        await image.decode();
+        return image.naturalWidth > 0;
+      }),
+    );
     await foliage.mouse.move(120, 360);
     await foliage.mouse.move(40, 445, { steps: 7 });
-    await foliage.waitForFunction(() => Math.abs(parseFloat(document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt"))) > 1);
-    await foliage.waitForFunction(() => document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt") === "0.00deg");
+    await foliage.waitForFunction(
+      () =>
+        Math.abs(
+          parseFloat(
+            document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt"),
+          ),
+        ) > 1,
+    );
+    await foliage.waitForFunction(
+      () =>
+        document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt") ===
+        "0.00deg",
+    );
     await foliage.emulateMedia({ reducedMotion: "reduce" });
     await foliage.mouse.move(120, 360);
     await foliage.mouse.move(40, 445, { steps: 7 });
     assert.equal(await frond.evaluate((image) => image.style.getPropertyValue("--frond-tilt")), "");
-    assert.equal(await foliage.locator(".edge-foliage").evaluate((layer) => getComputedStyle(layer).pointerEvents), "none");
+    assert.equal(
+      await foliage
+        .locator(".edge-foliage")
+        .evaluate((layer) => getComputedStyle(layer).pointerEvents),
+      "none",
+    );
     await foliage.close();
     for (const width of [320, 390, 768, 820, 1200, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
-      page.on("pageerror", (error) => { throw error; });
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        reducedMotion: "reduce",
+      });
+      page.on("pageerror", (error) => {
+        throw error;
+      });
       await check(page, width);
       await page.close();
     }
+    const feedbackPage = await browser.newPage({ reducedMotion: "reduce" });
+    await checkFeedbackTransport(feedbackPage);
+    await feedbackPage.close();
     if (process.argv.includes("--check-only")) return;
     const designs = [];
     const output = path.join(root, "design", "previews");
@@ -245,10 +428,17 @@ async function main() {
     for (const [index, layout] of builds.entries()) {
       const page = await browser.newPage({ viewport: layout, reducedMotion: "reduce" });
       const screens = [await screen(page, "history", "history")];
-      await page.screenshot({ path: path.join(output, ["desktop.jpg", "tablet.jpg", "mobile.jpg"][index]), type: "jpeg", quality: 89 });
-      for (const mission of missions) screens.push(await screen(page, "guide-" + mission, "guide-" + mission));
-      for (const mission of missions) screens.push(await screen(page, "map-" + mission, "map-" + mission));
-      if (index === 0) await page.screenshot({ path: path.join(output, "map.jpg"), type: "jpeg", quality: 89 });
+      await page.screenshot({
+        path: path.join(output, ["desktop.jpg", "tablet.jpg", "mobile.jpg"][index]),
+        type: "jpeg",
+        quality: 89,
+      });
+      for (const mission of missions)
+        screens.push(await screen(page, "guide-" + mission, "guide-" + mission));
+      for (const mission of missions)
+        screens.push(await screen(page, "map-" + mission, "map-" + mission));
+      if (index === 0)
+        await page.screenshot({ path: path.join(output, "map.jpg"), type: "jpeg", quality: 89 });
       screens.push(await screen(page, "history", "menu", { menu: true }));
       screens.push(await screen(page, "guide-escape", "menu-guides", { menu: true }));
       screens.push(await screen(page, "map-escape", "menu-map", { menu: true }));
@@ -266,4 +456,7 @@ async function main() {
     await browser.close();
   }
 }
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

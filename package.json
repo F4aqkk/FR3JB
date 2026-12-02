@@ -1,0 +1,19 @@
+{
+  "name": "fr3jb",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "eslint scripts tools/*.cjs && stylelint styles/*.css && html-validate index.html prototype/index.html",
+    "test": "node tools/export-figma.cjs --check-only"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.4.0",
+    "html-validate": "11.24.0",
+    "playwright": "1.62.1",
+    "prettier": "3.10.1",
+    "stylelint": "18.2.0"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
