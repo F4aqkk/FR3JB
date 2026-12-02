@@ -1,0 +1,254 @@
+/* Captures computed prototype geometry into editable Figma layers and a regression-tested preview. */
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const root = path.resolve(__dirname, "..");
+const entry = pathToFileURL(path.join(root, "prototype", "index.html")).href;
+const builds = [
+  { name: "Десктоп", width: 1440, height: 900 },
+  { name: "Планшет", width: 820, height: 1024 },
+  { name: "Телефон", width: 390, height: 844 }
+];
+const missions = ["escape", "amanaki", "cave"];
+const photos = ["Побережье Рук", "Окрестности Аманаки", "Прибрежная пещера"];
+
+function readLayers({ selector, overlay }) {
+  const element = document.querySelector(selector);
+  const rootRect = overlay ? { x: 0, y: 0 } : element.getBoundingClientRect();
+  const comp = (node) => getComputedStyle(node);
+  const round = (n) => Math.round(n * 10) / 10;
+  const asset = (src) => src.split("/").pop();
+  const transparent = (paint) => paint === "rgba(0, 0, 0, 0)" || paint === "transparent";
+  const relative = (rect, origin) => ({
+    x: round(rect.x - origin.x), y: round(rect.y - origin.y),
+    w: round(rect.width), h: round(rect.height)
+  });
+  const controlAction = (node) => {
+    if (node.id === "menu-open") return "overlay:menu";
+    if (node.matches("[data-feedback]")) return "overlay:feedback-default";
+    if (node.matches("[data-close]")) return "close";
+    if (node.matches("[data-photo]")) return "overlay:photo-" + node.dataset.photo;
+    if (node.matches("[data-pin]")) return "screen:map-" + node.dataset.pin;
+    if (node.id === "image-prev") return "prev-photo";
+    if (node.id === "image-next") return "next-photo";
+    if (node.matches("#feedback-form button")) return "submit";
+    if (node.matches("#feedback-form input, #feedback-form textarea")) return "fill";
+    if (node.id === "learn") return "scroll:timeline";
+    if (node.matches("a[href]")) {
+      const href = node.getAttribute("href");
+      if (href === "#timeline") return "scroll:timeline";
+      if (href === "#guides") return "screen:guide-escape";
+      if (href === "#map") return "screen:map-escape";
+      if (href.startsWith("#")) return "screen:" + href.slice(1);
+      if (href.startsWith("https://")) return "url:" + href;
+      if (href.endsWith("SOURCES.md")) return "url:https://github.com/F4aqkk/FR3JB/blob/main/design/SOURCES.md";
+    }
+    return undefined;
+  };
+  const textLines = (textNode, origin, style) => {
+    if (!textNode.textContent.trim()) return [];
+    const range = document.createRange();
+    const lines = [];
+    for (let i = 0; i < textNode.length; i++) {
+      range.setStart(textNode, i);
+      range.setEnd(textNode, i + 1);
+      const rect = range.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      const last = lines.at(-1);
+      if (last && Math.abs(last.top - rect.top) < 1.5) {
+        last.text += textNode.textContent[i];
+        last.right = rect.right;
+      } else {
+        lines.push({ top: rect.top, left: rect.left, right: rect.right, h: rect.height, text: textNode.textContent[i] });
+      }
+    }
+    return lines.filter((line) => line.text.trim()).map((line) => ({
+      kind: "text", x: round(line.left - origin.x), y: round(line.top - origin.y),
+      w: round(line.right - line.left), h: round(line.h), text: line.text,
+      family: style.fontFamily.split(",")[0].trim().replace(/["']/g, ""), size: parseFloat(style.fontSize),
+      weight: Number(style.fontWeight), color: style.color, spacing: parseFloat(style.letterSpacing) || 0
+    }));
+  };
+  const scope = "header, main, section, article, aside, footer, dialog, label, form, p, h1, h2, h3, .gallery-caption, [data-icon], .tip, .hero-image, .gallery, .timeline, .map-figure";
+  function walk(node, origin) {
+    const style = comp(node);
+    const rect = node.getBoundingClientRect();
+    if (style.display === "none" || style.visibility === "hidden" || (!rect.width && !rect.height)) return [];
+    const pos = relative(rect, origin);
+    if (node instanceof SVGElement) {
+      if (node.nodeName !== "svg") return [];
+      const vector = node.cloneNode(true);
+      vector.setAttribute("width", pos.w);
+      vector.setAttribute("height", pos.h);
+      vector.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      return [{ ...pos, kind: "svg", svg: vector.outerHTML.replaceAll("currentColor", style.color) }];
+    }
+    if (node instanceof HTMLImageElement) {
+      return [{ ...pos, kind: "image", asset: asset(node.src), fit: style.objectFit }];
+    }
+    const action = controlAction(node);
+    const radius = parseFloat(style.borderTopLeftRadius);
+    const fill = transparent(style.backgroundColor) ? null : style.backgroundColor;
+    const focused = node.matches("input:focus, textarea:focus");
+    const border = focused ? comp(node).getPropertyValue("--amber").trim() : transparent(style.borderTopColor) || style.borderTopStyle === "none" ? null : style.borderTopColor;
+    const field = node.matches("input, textarea");
+    const asGroup = action || fill || border || node.matches(scope) || field;
+    const innerOrigin = asGroup ? rect : origin;
+    const kids = [];
+    if (node.matches("li")) {
+      const number = [...node.parentElement.children].indexOf(node) + 1;
+      kids.push({ kind: "text", x: pos.x - 20, y: pos.y + 3, w: 17, h: 22, text: number + ".", family: "Inter", size: 16, weight: 400, color: style.color, spacing: 0 });
+    }
+    if (field) {
+      const x = parseFloat(style.paddingLeft) + 1;
+      const y = parseFloat(style.paddingTop) + 1;
+      kids.push({ kind: "text", x, y, w: pos.w - x * 2, h: 22, text: node.value || node.placeholder, family: "Inter", size: parseFloat(style.fontSize), weight: Number(style.fontWeight), color: node.value ? style.color : comp(node).getPropertyValue("--muted").trim(), spacing: 0 });
+    }
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) kids.push(...textLines(child, innerOrigin, style));
+      if (child.nodeType === Node.ELEMENT_NODE) kids.push(...walk(child, innerOrigin));
+    }
+    if (node.classList.contains("hero-image")) kids.push({ kind: "shade", x: 0, y: 0, w: pos.w, h: pos.h, mobile: window.innerWidth < 670 });
+    if (!asGroup) return kids;
+    const tag = node.tagName.toLowerCase();
+    const name = node.id || node.classList[0] || tag;
+    const reusable = node.matches(".button, .small-button, .icon-button, .number-link, .episode, .gallery-card, .drawer nav a");
+    return [{
+      ...pos, kind: "frame", name, fill, border, radius,
+      borderWidth: focused ? 2 : border ? parseFloat(style.borderTopWidth) : 0,
+      clip: style.overflow === "hidden" || style.overflow === "clip",
+      action, reusable, children: kids
+    }];
+  }
+  return overlay ? walk(element, rootRect) : [...walk(document.querySelector(".top"), rootRect), ...walk(document.querySelector("main"), rootRect)];
+}
+
+async function paint(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].filter((img) => img.src).map(async (img) => {
+      img.loading = "eager";
+      await img.decode();
+    }));
+  });
+}
+
+async function screen(page, id, key, extras = {}) {
+  await page.goto("about:blank");
+  await page.goto(entry + "#" + id);
+  await paint(page);
+  if (extras.menu) await page.locator("#menu-open").click();
+  if (extras.photo !== undefined) {
+    await page.locator('[data-photo="' + extras.photo + '"]').click();
+    await paint(page);
+  }
+  if (extras.feedback) {
+    await page.locator(".footer [data-feedback]").click();
+    const form = page.locator("#feedback-form");
+    if (extras.feedback === "error") await form.getByRole("button", { name: "Отправить" }).click();
+    if (["focus", "success"].includes(extras.feedback)) {
+      await form.getByLabel("Имя").fill("Анна");
+      await form.getByLabel("Email").fill("anna@example.com");
+      await form.getByLabel("Сообщение").fill("Добавьте подсказку к пещере.");
+      await form.getByLabel("Email").focus();
+      if (extras.feedback === "success") await form.getByRole("button", { name: "Отправить" }).click();
+    }
+  }
+  await paint(page);
+  const selector = extras.menu ? "#menu" : extras.feedback ? "#feedback" : extras.photo !== undefined ? "#lightbox" : "body";
+  const overlay = selector !== "body";
+  const layers = await page.evaluate(readLayers, { selector, overlay });
+  assert.ok(layers.length, key);
+  return { key, layers, overlay, height: await page.evaluate(() => document.documentElement.scrollHeight) };
+}
+
+async function check(page, width) {
+  await page.goto(entry);
+  await paint(page);
+  const fit = () => page.evaluate(() => document.documentElement.scrollWidth === innerWidth);
+  assert.ok(await fit());
+  assert.equal(await page.locator("#map-image").getAttribute("src"), null);
+  await page.getByRole("button", { name: "Меню", exact: true }).click();
+  assert.ok(await page.locator("#menu").isVisible());
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#menu").isVisible(), false);
+  await page.getByRole("button", { name: "Меню", exact: true }).click();
+  await page.getByRole("navigation").getByRole("link", { name: /Гайды/ }).click();
+  await page.locator("#view-guides").waitFor({ state: "visible" });
+  await page.locator('#guide-links [href="#guide-cave"]').click();
+  await page.locator('.guide-card [href="#map-cave"]').click();
+  await page.getByRole("heading", { name: "Пещера у дома доктора" }).waitFor({ state: "visible" });
+  assert.ok(await fit());
+  await page.getByRole("button", { name: "Деревня Аманаки" }).click();
+  await page.locator('#place [href="#guide-amanaki"]').click();
+  await page.getByRole("heading", { name: "В Аманаки" }).waitFor({ state: "visible" });
+  await page.goBack();
+  await page.getByRole("heading", { name: "Деревня Аманаки" }).waitFor({ state: "visible" });
+  await page.goto(entry + "#history");
+  await page.locator("#learn").click();
+  assert.equal(await page.evaluate(() => location.hash), "#timeline");
+  await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
+  await page.getByRole("button", { name: "Следующее фото" }).click();
+  assert.equal(await page.locator("#counter").innerText(), "2 из 3");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("#counter").innerText(), "3 из 3");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#lightbox").isVisible(), false);
+  await page.locator(".footer [data-feedback]").click();
+  await page.getByRole("button", { name: /Отправить/ }).click();
+  assert.equal(await page.locator("#name-error").innerText(), "Заполни это поле.");
+  await page.locator('[name="name"]').fill("Анна");
+  await page.locator('[name="email"]').fill("wrong");
+  await page.locator('[name="message"]').fill("Проверка прототипа");
+  await page.getByRole("button", { name: /Отправить/ }).click();
+  assert.equal(await page.locator("#email-error").innerText(), "Проверь адрес email.");
+  await page.locator('[name="email"]').fill("anna@example.com");
+  await page.getByRole("button", { name: /Отправить/ }).click();
+  assert.ok(await page.getByRole("status").isVisible());
+  await page.getByRole("button", { name: "Готово" }).click();
+  assert.equal(await page.locator("#feedback").isVisible(), false);
+  assert.ok(await fit());
+  console.log("Сценарии пройдены:", width + " px");
+}
+
+async function main() {
+  const channel = process.env.FR3JB_BROWSER || "msedge";
+  const browser = await chromium.launch({ channel, headless: true });
+  try {
+    for (const width of [320, 390, 768, 820, 1200, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+      page.on("pageerror", (error) => { throw error; });
+      await check(page, width);
+      await page.close();
+    }
+    if (process.argv.includes("--check-only")) return;
+    const designs = [];
+    const output = path.join(root, "design", "previews");
+    fs.mkdirSync(output, { recursive: true });
+    for (const [index, layout] of builds.entries()) {
+      const page = await browser.newPage({ viewport: layout, reducedMotion: "reduce" });
+      const screens = [await screen(page, "history", "history")];
+      await page.screenshot({ path: path.join(output, ["desktop.jpg", "tablet.jpg", "mobile.jpg"][index]), type: "jpeg", quality: 89 });
+      for (const mission of missions) screens.push(await screen(page, "guide-" + mission, "guide-" + mission));
+      for (const mission of missions) screens.push(await screen(page, "map-" + mission, "map-" + mission));
+      if (index === 0) await page.screenshot({ path: path.join(output, "map.jpg"), type: "jpeg", quality: 89 });
+      screens.push(await screen(page, "history", "menu", { menu: true }));
+      screens.push(await screen(page, "guide-escape", "menu-guides", { menu: true }));
+      screens.push(await screen(page, "map-escape", "menu-map", { menu: true }));
+      for (let photo = 0; photo < photos.length; photo++) {
+        screens.push(await screen(page, "history", "photo-" + photo, { photo }));
+      }
+      for (const state of ["default", "error", "focus", "success"]) {
+        screens.push(await screen(page, "history", "feedback-" + state, { feedback: state }));
+      }
+      designs.push({ ...layout, screens });
+      await page.close();
+    }
+    fs.writeFileSync(path.join(root, "figma", "screens.json"), JSON.stringify(designs));
+  } finally {
+    await browser.close();
+  }
+}
+main().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,9 @@
+{
+  "name": "FR3JB — мини-вики об островах Рук",
+  "id": "1720261202144000390",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}
