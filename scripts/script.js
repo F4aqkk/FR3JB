@@ -20,10 +20,56 @@ const menu = byId("menu");
 const feedback = byId("feedback");
 const lightbox = byId("lightbox");
 const menuButton = byId("menu-open");
+const edgeNav = byId("edge-nav");
+const edgeLinks = edgeNav.querySelector("nav");
+const edgeTrigger = edgeNav.querySelector(".edge-nav__trigger");
+const edgePointer = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 670px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let activeSection;
 let photoIndex = 0;
 let photoTransition;
+let edgeCloseTimer;
+
+for (const link of menu.querySelectorAll("nav a")) edgeLinks.append(link.cloneNode(true));
+
+function closeEdgeNav() {
+  clearTimeout(edgeCloseTimer);
+  edgeNav.classList.remove("edge-nav--open");
+  edgeLinks.inert = true;
+}
+
+function scheduleEdgeClose() {
+  clearTimeout(edgeCloseTimer);
+  edgeCloseTimer = setTimeout(() => {
+    if (!edgeLinks.contains(document.activeElement)) closeEdgeNav();
+  }, 200);
+}
+
+edgeTrigger.addEventListener("pointerenter", (event) => {
+  if (event.pointerType !== "mouse" || !edgePointer.matches) return;
+  clearTimeout(edgeCloseTimer);
+  if (edgeLinks.inert) {
+    const y = Math.max(12, Math.min(event.clientY - 25, innerHeight - 64));
+    edgeNav.style.setProperty("--edge-nav-top", y + "px");
+  }
+  edgeLinks.inert = false;
+  edgeNav.classList.add("edge-nav--open");
+});
+edgeTrigger.addEventListener("pointerleave", scheduleEdgeClose);
+edgeLinks.addEventListener("pointerenter", () => clearTimeout(edgeCloseTimer));
+edgeLinks.addEventListener("pointerleave", scheduleEdgeClose);
+edgeLinks.addEventListener("focusout", scheduleEdgeClose);
+edgeLinks.addEventListener("click", (event) => {
+  if (!event.target.closest("a")) return;
+  menuButton.focus({ preventScroll: true });
+  closeEdgeNav();
+});
+edgePointer.addEventListener("change", closeEdgeNav);
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || edgeLinks.inert) return;
+  if (edgeLinks.contains(document.activeElement)) menuButton.focus({ preventScroll: true });
+  closeEdgeNav();
+});
 
 byId("episodes").innerHTML = story
   .map(
@@ -154,7 +200,7 @@ function showRoute(initial = false) {
   const mission = missions.find(({ id }) => id === key) || missions[0];
   const sectionChanged = section !== activeSection;
   for (const id of sections) byId("view-" + id).hidden = id !== section;
-  markCurrent("#menu nav a", "#" + section);
+  markCurrent("#menu nav a, #edge-nav nav a", "#" + section);
 
   if (section === "guides") {
     renderGuide(mission);
@@ -219,6 +265,7 @@ function closeOnBackdrop(dialog) {
 }
 
 menuButton.addEventListener("click", () => {
+  closeEdgeNav();
   menu.showModal();
   menuButton.setAttribute("aria-expanded", "true");
 });

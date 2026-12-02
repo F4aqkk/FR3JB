@@ -373,6 +373,12 @@ async function main() {
     const foliage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await foliage.goto(entry);
     await foliage.locator(".episode.card--revealed").first().waitFor({ state: "visible" });
+    const edgeNav = foliage.getByRole("navigation", { name: "Быстрая навигация" });
+    await foliage.mouse.move(2, 350);
+    await edgeNav.getByRole("link", { name: "Гайды по заданиям" }).click();
+    await foliage.waitForURL(/#guides$/);
+    await edgeNav.waitFor({ state: "hidden" });
+    await foliage.goto(entry);
     const frond = foliage.locator(".edge-foliage__frond").first();
     assert.ok(await frond.isVisible());
     assert.ok(

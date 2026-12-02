@@ -250,7 +250,7 @@ img {
 }
 .hero__image img {
   height: 100%;
-  object-position: 58% 42%;
+  object-position: center top;
 }
 .hero__image::after {
   content: "";
@@ -781,7 +781,7 @@ textarea:focus {
     height: 238px;
   }
   .hero__image img {
-    object-position: 62% 42%;
+    object-position: center top;
   }
   .hero__image::after {
     background: linear-gradient(0deg, #182520 0%, transparent 26%);
@@ -862,6 +862,60 @@ textarea:focus {
 }
 .shell:focus {
   outline: none;
+}
+
+/* A mouse can reveal the same navigation along the left edge. */
+.edge-nav {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 670px) {
+  .edge-nav {
+    display: block;
+  }
+  .edge-nav__trigger {
+    position: fixed;
+    z-index: 3;
+    inset: 0 auto 0 0;
+    width: 12px;
+  }
+  .edge-nav__links {
+    position: fixed;
+    z-index: 4;
+    top: var(--edge-nav-top, 80px);
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px 4px 4px;
+    border: 1px solid var(--line);
+    border-radius: 0 8px 8px 0;
+    background: var(--surface);
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition: transform 180ms ease-out, visibility 180ms;
+  }
+  .edge-nav--open .edge-nav__links {
+    visibility: visible;
+    transform: translateX(0);
+  }
+  .edge-nav__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .edge-nav__links a:hover,
+  .edge-nav__links a[aria-current] {
+    background: var(--raised);
+    color: var(--amber);
+  }
+  .edge-nav__links b {
+    display: none;
+  }
 }
 .shell--footer {
   display: flow-root;

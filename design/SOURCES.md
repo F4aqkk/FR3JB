@@ -7,8 +7,8 @@
 - [Firewatch — Campo Santo](https://www.firewatchgame.com/). Референс для разделения пейзажа на тёмные планы и небольшого тёплого акцента.
 
 ![Побережье и рельеф](../assets/coast.webp)
-![Поселение на сваях](../assets/village.webp)
-![Грот и свет](../assets/cave.webp)
+![Радиовышка в Аманаки](../assets/village.webp)
+![Вход в пещеру](../assets/cave.webp)
 
 ## Визуальный стиль
 
@@ -28,7 +28,10 @@
 
 ## Материалы прототипа
 
-- Портрет и три пейзажа созданы в ImageGen для проекта и сохранены в WebP. Это авторские концепт-иллюстрации персонажа и мест действия.
+- Портрет Джейсона вырезан из кадра внутриигрового справочника Far Cry 3. [Скриншот Steam Community](https://steamcommunity.com/sharedfiles/filedetails/?id=202384033)
+- Побережье показано на скриншоте Ubisoft с полётом на дельтаплане. [Публикация Gamezone](https://www.gamezone.de/Far-Cry-3-Spiel-23143/Tests/Far-Cry-3-im-Gamezone-Test-1036886/)
+- На скриншоте из Аманаки показана радиовышка из задания. [Notebookcheck](https://www.notebookcheck.net/Far-Cry-3-Benchmarked.86061.0.html)
+- Вход в пещеру показан на кадре из задания «Грибы в глубине». [FatalGame](https://www.fatalgame.com/game/screen/10606/)
 - Пальмовые листья по краям браузерного прототипа созданы в ImageGen и сохранены в WebP с прозрачным фоном.
 - Схема островов Рук и иконки сделаны для проекта. Схема показывает связь мест с заданиями в условном масштабе.
 - Тексты написаны своими словами. Названия и порядок игровых действий сверены по страницам [Make a Break for It](https://farcry.fandom.com/wiki/Make_a_Break_for_It), [Down in Amanaki Town](https://farcry.fandom.com/wiki/Down_in_Amanaki_Town) и [Mushrooms in the Deep](https://farcry.fandom.com/wiki/Mushrooms_in_the_Deep).
