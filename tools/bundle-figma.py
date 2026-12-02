@@ -10,6 +10,8 @@ root = Path(__file__).resolve().parent.parent
 figma = root / "figma"
 assets = {}
 for source in sorted((root / "prototype" / "assets").glob("*.webp")):
+    if source.stem == "palm-fronds":
+        continue
     with Image.open(source) as image:
         jpeg = BytesIO()
         image.convert("RGB").save(jpeg, "JPEG", quality=88, optimize=True)

@@ -2,6 +2,8 @@
 
 Учебный проект мини-вики Far Cry 3. Дни 2–4 посвящены визуальному проектированию, подбору материалов и прототипированию.
 
+- [Публичный файл Figma с редактируемыми макетами](https://www.figma.com/design/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088)
+- [Интерактивный прототип Figma](https://www.figma.com/proto/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088&starting-point-node-id=2%3A2088&page-id=0%3A1)
 - [Отчёт по дням 2–4](design/report.pdf)
 - [Исходник для Figma и инструкция по импорту](figma/README.md)
 - [Браузерный прототип](prototype/index.html) — скачайте или клонируйте репозиторий и откройте этот файл в браузере.
@@ -12,7 +14,7 @@
 | --- | --- | --- |
 | ![История на десктопе](design/previews/desktop.jpg) | ![История на планшете](design/previews/tablet.jpg) | ![История на телефоне](design/previews/mobile.jpg) |
 
-[Экран карты](design/previews/map.jpg) показывает выбранную метку и переход к гайду. Публичная ссылка Figma появится после импорта и открытия доступа.
+[Экран карты](design/previews/map.jpg) показывает выбранную метку и переход к гайду.
 
 ## Сценарии прототипа
 

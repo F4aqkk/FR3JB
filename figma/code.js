@@ -23,6 +23,7 @@ const imageHashes = new Map();
 const mainComponents = new Map();
 const componentColumns = new Map();
 let componentsPage;
+let importStep = "подготовка";
 
 function channels(value) {
   if (value.startsWith("#")) {
@@ -238,6 +239,7 @@ function target(node, navigation, transition = null) {
 
 async function wire(screen, model, all) {
   for (const [node, link] of model.controls) {
+    importStep = screen + " / " + link;
     const [type, value] = link.split(/:(.*)/s, 2);
     let action;
     if (type === "overlay") {
@@ -246,7 +248,7 @@ async function wire(screen, model, all) {
       if (id === "menu" && screen.startsWith("map-")) id = "menu-map";
       action = target((all.get(id) || all.get(value)).frame, "OVERLAY", fade);
     } else if (type === "screen") {
-      action = target(all.get(value).frame, "NAVIGATE");
+      if (value !== screen) action = target(all.get(value).frame, "NAVIGATE");
     } else if (type === "close") {
       action = { type: "CLOSE" };
     } else if (type === "scroll") {
@@ -260,7 +262,9 @@ async function wire(screen, model, all) {
     } else if (type === "fill") {
       if (screen !== "feedback-focus") action = target(all.get("feedback-focus").frame, "SWAP");
     } else if (type === "submit") {
-      action = target(all.get(screen === "feedback-focus" ? "feedback-success" : "feedback-error").frame, "SWAP");
+      if (screen !== "feedback-error") {
+        action = target(all.get(screen === "feedback-focus" ? "feedback-success" : "feedback-error").frame, "SWAP");
+      }
     }
     if (action) await node.setReactionsAsync([reaction(action)]);
   }
@@ -397,6 +401,7 @@ async function renderLayout(layout, page) {
   const spacing = 100;
   const byName = new Map();
   for (const [index, screen] of layout.screens.entries()) {
+    importStep = layout.name + " / " + screen.key;
     const frame = makeFrame(page, screenNames[screen.key], layout.width, layout.height,
       (index % 5) * (layout.width + spacing), Math.floor(index / 5) * (layout.height + spacing));
     frame.clipsContent = true;
@@ -413,19 +418,19 @@ async function renderLayout(layout, page) {
       const content = makeFrame(frame, "Содержимое", layout.width, screen.height);
       for (const layer of screen.layers) {
         if (layer.name === "top") {
-          const header = await draw(frame, layer, model);
-
-          frame.appendChild(header);
+          await draw(frame, layer, model);
         } else {
           await draw(content, layer, model);
         }
       }
       frame.insertChild(0, content);
+      importStep += " / закрепление панели";
       frame.numberOfFixedChildren = 1;
     }
   }
   for (const [key, model] of byName.entries()) await wire(key, model, byName);
   const start = byName.get("history").frame;
+  importStep = layout.name + " / начальный кадр";
   page.flowStartingPoints = [{ nodeId: start.id, name: layout.name + " · мини-вики" }];
   return start;
 }
@@ -436,10 +441,13 @@ async function run() {
     figma.closePlugin("Для импорта откройте новый пустой файл Figma Design.");
     return;
   }
+  importStep = "стили";
   await prepareStyles();
+  importStep = "фотографии";
   for (const [asset, base64] of Object.entries(FR3JB_ASSETS)) {
     imageHashes.set(asset, figma.createImage(figma.base64Decode(base64)).hash);
   }
+  importStep = "мудборд";
   await moodboard();
   const starts = [];
   for (const [index, layout] of FR3JB_DATA.entries()) {
@@ -451,4 +459,8 @@ async function run() {
   figma.closePlugin("Макеты, компоненты и прототип мини-вики созданы.");
 }
 
-run().catch((error) => figma.closePlugin("Импорт остановлен: " + error.message));
+run().catch((error) => {
+  const message = error && error.message ? error.message : String(error);
+  console.error("FR3JB", importStep, error);
+  figma.closePlugin("Импорт остановлен (" + importStep + "): " + message);
+});
