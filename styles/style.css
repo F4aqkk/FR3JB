@@ -975,15 +975,23 @@ textarea:focus {
   position: absolute;
   inset-block: 0;
   width: clamp(120px, 14vw, 230px);
-  background: url("../assets/palm-fronds.webp") repeat-y left top / 100% auto;
   opacity: 0.9;
+}
+.edge-foliage__side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../assets/palm-fronds.webp") repeat-y left var(--frond-offset, 0px) / 100% auto;
+  transform-origin: left center;
+  transform: translateX(calc(var(--frond-sway, 0) * 1px))
+    skewY(calc(var(--frond-sway, 0) * 0.32deg));
 }
 .edge-foliage__side--left {
   left: max(-95px, -6vw);
 }
 .edge-foliage__side--right {
   right: max(-95px, -6vw);
-  background-position: left 50px;
+  --frond-offset: 50px;
   transform: scaleX(-1);
 }
 @media (max-width: 669px) {

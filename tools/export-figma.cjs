@@ -374,13 +374,23 @@ async function main() {
     await foliage.goto(entry);
     await foliage.locator(".episode.card--revealed").first().waitFor({ state: "visible" });
     const edgeNav = foliage.getByRole("navigation", { name: "Быстрая навигация" });
+    const leftLeaves = foliage.locator(".edge-foliage__side--left");
+    await foliage.mouse.move(580, 300);
+    await foliage.mouse.move(770, 480, { steps: 8 });
+    await foliage.waitForFunction(() =>
+      [...document.querySelectorAll(".edge-foliage__side")].every(
+        (element) => Math.abs(Number(element.style.getPropertyValue("--frond-sway"))) > 0.5,
+      ),
+    );
+    await foliage.waitForFunction(
+      () => document.querySelector(".edge-foliage__side--left").style.getPropertyValue("--frond-sway") === "0.00",
+    );
     await foliage.mouse.move(2, 350);
     await edgeNav.getByRole("link", { name: "Гайды по заданиям" }).click();
     await foliage.waitForURL(/#guides$/);
     await edgeNav.waitFor({ state: "hidden" });
     await foliage.mouse.move(500, 400);
     await foliage.mouse.move(2, 360);
-    const leftLeaves = foliage.locator(".edge-foliage__side--left");
     await leftLeaves.evaluate(async (element) => {
       await Promise.all(element.getAnimations().map((animation) => animation.finished));
     });
@@ -391,8 +401,10 @@ async function main() {
     assert.ok(Number(await leftLeaves.evaluate((element) => getComputedStyle(element).opacity)) > 0);
     await foliage.setViewportSize({ width: 390, height: 844 });
     await foliage.mouse.move(2, 360);
+    await foliage.mouse.move(320, 450, { steps: 5 });
     assert.equal(await edgeNav.isVisible(), false);
     assert.equal(await leftLeaves.evaluate((element) => getComputedStyle(element).transitionDuration), "0s");
+    assert.equal(await leftLeaves.evaluate((element) => element.style.getPropertyValue("--frond-sway")), "");
     await foliage.close();
     for (const width of [320, 390, 768, 820, 1200, 1440]) {
       const page = await browser.newPage({
