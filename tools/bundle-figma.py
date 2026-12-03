@@ -8,8 +8,12 @@ from PIL import Image
 
 root = Path(__file__).resolve().parent.parent
 figma = root / "figma"
-assets = {}
-for source in sorted((root / "assets").glob("*.webp")):
+assets_dir = root / "assets"
+assets = {
+    source.name: b64encode(source.read_bytes()).decode("ascii")
+    for source in sorted(assets_dir.glob("*.jpg"))
+}
+for source in sorted(assets_dir.glob("*.webp")):
     if source.stem == "palm-fronds":
         continue
     with Image.open(source) as image:
