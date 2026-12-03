@@ -363,21 +363,24 @@ async function checkFeedbackTransport(page) {
     }
   });
   await page.goto(site);
+  await page.locator("#feedback-form").evaluate((form) => form.removeAttribute("action"));
   await page.locator(".site-footer [data-feedback]").click();
   const name = page.locator('[name="name"]');
   const email = page.locator('[name="email"]');
   const message = page.locator('[name="message"]');
   const submit = page.locator('#feedback-form button[type="submit"]');
   const alert = page.getByRole("alert");
-  await name.fill("Анна");
-  await email.fill("anna@example.com");
-  await message.fill("Проверка отправки");
-  await submit.click();
-  assert.match(await alert.innerText(), /адрес формы.*не подключён/i);
+  assert.equal(await submit.isVisible(), false);
+  assert.match(await page.locator("#feedback-copy").innerText(), /временно недоступна/i);
   assert.equal(requests, 0);
+  await page.keyboard.press("Escape");
   await page
     .locator("#feedback-form")
     .evaluate((form, endpoint) => form.setAttribute("action", endpoint), mockEndpoint);
+  await page.locator(".site-footer [data-feedback]").click();
+  await name.fill("Анна");
+  await email.fill("anna@example.com");
+  await message.fill("Проверка отправки");
   await submit.click();
   assert.equal(await submit.isEnabled(), false);
   await page.locator("#feedback-form").evaluate((form) => form.requestSubmit());

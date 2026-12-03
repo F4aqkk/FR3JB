@@ -42,9 +42,10 @@
         form.hidden = false;
         success.hidden = true;
       }
-      note.textContent = preview
-        ? introduction + " В прототипе отправка имитируется."
-        : introduction;
+      note.textContent = introduction;
+      if (preview) note.textContent += " В прототипе отправка имитируется.";
+      else if (!endpoint()) note.textContent = "Отправка отзывов временно недоступна.";
+      form.hidden = !preview && !endpoint();
       dialog.showModal();
     });
   }
