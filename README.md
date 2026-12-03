@@ -1,5 +1,7 @@
 # FR3JB — Джейсон Броди
 
+[Открыть сайт на GitHub Pages](https://f4aqkk.github.io/FR3JB/)
+
 Учебная мини-вики Far Cry 3 о Джейсоне Броди. Дни 2–4 посвящены проектированию, дни 5–8 — вёрстке и разработке.
 
 - [Публичный файл Figma с редактируемыми макетами](https://www.figma.com/design/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088)
