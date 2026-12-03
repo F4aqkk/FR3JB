@@ -863,6 +863,10 @@ textarea:focus {
   display: none;
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 670px) {
+  #menu-open:not(:focus-visible) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
   .edge-nav {
     display: block;
   }

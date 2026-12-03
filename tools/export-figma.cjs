@@ -261,6 +261,14 @@ async function check(page, width) {
   const fit = () => page.evaluate(() => document.documentElement.scrollWidth === innerWidth);
   assert.ok(await fit());
   assert.equal(await page.locator(".atlas__figure > img").count(), 0);
+  const menuButton = page.locator("#menu-open");
+  const desktopMenu = await page.evaluate(() =>
+    matchMedia("(hover: hover) and (pointer: fine) and (min-width: 670px)").matches,
+  );
+  assert.equal(
+    await menuButton.evaluate((button) => getComputedStyle(button).clipPath),
+    desktopMenu ? "inset(50%)" : "none",
+  );
   await page.getByRole("button", { name: "Меню", exact: true }).press("Enter");
   assert.ok(await page.locator("#menu").isVisible());
   assert.equal(await page.locator("#menu nav [aria-current]").innerText(), "История");
