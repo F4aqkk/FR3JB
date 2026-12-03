@@ -76,16 +76,16 @@ document.addEventListener("keydown", (event) => {
 });
 
 byId("episodes").innerHTML = story
-  .map(
-    ([number, heading, body]) =>
-      '<article class="episode"><span class="episode__number">' +
-      number +
-      "</span><h3>" +
-      heading +
-      "</h3><p>" +
-      body +
-      "</p></article>",
-  )
+  .map(({ title, text, missionId }, index) => {
+    const mission = missions.find(({ id }) => id === missionId);
+    const link = mission
+      ? `<a class="text-link" href="#guide-${mission.id}">Задание «${mission.title}»</a>`
+      : "";
+    return `<article class="episode">
+      <span class="episode__number" aria-hidden="true">${ordinal(index)}</span>
+      <div><h3>${title}</h3><p>${text}</p>${link}</div>
+    </article>`;
+  })
   .join("");
 
 byId("gallery-items").innerHTML = gallery
@@ -168,22 +168,22 @@ function renderGuide(mission) {
     mission.goal +
     "</p><h3>Основные шаги</h3><ol>" +
     mission.steps.map((step) => "<li>" + step + "</li>").join("") +
-    '</ol><p class="guide__tip"><strong>Подсказка</strong> ' +
-    mission.tip +
-    '</p><a class="button" href="#map-' +
+    "</ol>" +
+    (mission.tip ? '<p class="guide__tip"><strong>Подсказка.</strong> ' + mission.tip + "</p>" : "") +
+    '<a class="button" href="#map-' +
     mission.id +
-    '">На карте <span aria-hidden="true">↗</span></a></article>';
+    '">На карте</a></article>';
 }
 
 function renderPlace(mission) {
   byId("place").innerHTML =
     "<h2>" +
     mission.place +
-    "</h2><p>Задание «" +
-    mission.title +
-    '»</p><a class="button button--primary" href="#guide-' +
+    '</h2><a class="text-link" href="#guide-' +
     mission.id +
-    '">Открыть гайд <span aria-hidden="true">↗</span></a>';
+    '">Задание «' +
+    mission.title +
+    '»</a>';
 }
 
 function markCurrent(selector, value) {
@@ -221,7 +221,12 @@ function showRoute(initial = false) {
   if (hash === "timeline" || hash === "gallery") {
     const motion = reducedMotion.matches ? "auto" : "smooth";
     byId(hash).scrollIntoView({ behavior: initial ? "auto" : motion });
-  } else if (sectionChanged || hash === "history") {
+  } else if (!initial && section === "guides" && key && matchMedia("(max-width: 669px)").matches) {
+    const heading = byId("guide-details").querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView();
+  } else if (sectionChanged || hash === "history" || hash === "guides" || hash === "map") {
     window.scrollTo(0, 0);
     if (!initial) byId("main").focus({ preventScroll: true });
   }
@@ -274,17 +279,14 @@ menuButton.addEventListener("click", () => {
     menu.close();
     return;
   }
-  menu.show();
+  menu.showModal();
   menuButton.setAttribute("aria-expanded", "true");
 });
 menu.addEventListener("close", () => menuButton.setAttribute("aria-expanded", "false"));
 menu.querySelector("nav").addEventListener("click", (event) => {
   if (event.target.closest("a")) menu.close();
 });
-document.addEventListener("pointerdown", (event) => {
-  if (menu.open && !menu.contains(event.target) && !menuButton.contains(event.target)) menu.close();
-});
-for (const dialog of [lightbox, feedback]) closeOnBackdrop(dialog);
+for (const dialog of [menu, lightbox, feedback]) closeOnBackdrop(dialog);
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => button.closest("dialog").close());
 }

@@ -163,8 +163,6 @@ function readLayers({ selector, overlay }) {
       if (child.nodeType === Node.TEXT_NODE) kids.push(...textLines(child, innerOrigin, style));
       if (child.nodeType === Node.ELEMENT_NODE) kids.push(...walk(child, innerOrigin));
     }
-    if (node.classList.contains("hero__image"))
-      kids.push({ kind: "shade", x: 0, y: 0, w: pos.w, h: pos.h, mobile: window.innerWidth < 670 });
     if (!asGroup) return kids;
     const tag = node.tagName.toLowerCase();
     const className = node.classList[0];
@@ -265,10 +263,12 @@ async function check(page, width) {
   assert.equal(await page.locator(".atlas__figure > img").count(), 0);
   await page.getByRole("button", { name: "Меню", exact: true }).press("Enter");
   assert.ok(await page.locator("#menu").isVisible());
+  assert.equal(await page.locator("#menu nav [aria-current]").innerText(), "История");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#menu").isVisible(), false);
+  assert.equal(await page.locator("#menu-open").evaluate((button) => button === document.activeElement), true);
   await page.getByRole("button", { name: "Меню", exact: true }).press("Enter");
-  await page.getByRole("navigation").getByRole("link", { name: /Гайды/ }).click();
+  await page.locator("#menu").getByRole("link", { name: "Задания", exact: true }).click();
   await page.locator("#view-guides").waitFor({ state: "visible" });
   await page.locator('#guide-links [href="#guide-cave"]').click();
   await page.locator('.guide__card [href="#map-cave"]').click();
@@ -283,6 +283,19 @@ async function check(page, width) {
   await page.goto(entry + "#history");
   await page.locator("#learn").click();
   assert.equal(await page.evaluate(() => location.hash), "#timeline");
+  await page.getByRole("link", { name: "Задание «Побег»", exact: true }).click();
+  await page.waitForURL(/#guide-escape$/);
+  await page.getByRole("heading", { name: "Побег", exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "На карте", exact: true }).click();
+  await page.waitForURL(/#map-escape$/);
+  const escapePin = page.getByRole("button", { name: "Лагерь Вааса" });
+  assert.equal(await escapePin.getAttribute("aria-current"), "location");
+  await page.getByRole("button", { name: "Деревня Аманаки" }).click();
+  await escapePin.click();
+  await page.locator("#place").getByRole("heading", { name: "Лагерь Вааса" }).waitFor();
+  await page.locator("#place").getByRole("link", { name: "Задание «Побег»" }).click();
+  await page.waitForURL(/#guide-escape$/);
+  await page.goto(entry + "#history");
   await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
   await page.getByRole("button", { name: "Следующее фото" }).click();
   assert.equal(await page.locator("#counter").innerText(), "2 из 3");
@@ -386,7 +399,7 @@ async function main() {
       () => document.querySelector(".edge-foliage__side--left").style.getPropertyValue("--frond-sway") === "0.00",
     );
     await foliage.mouse.move(2, 350);
-    await edgeNav.getByRole("link", { name: "Гайды по заданиям" }).click();
+    await edgeNav.getByRole("link", { name: "Задания", exact: true }).click();
     await foliage.waitForURL(/#guides$/);
     await edgeNav.waitFor({ state: "hidden" });
     await foliage.mouse.move(500, 400);

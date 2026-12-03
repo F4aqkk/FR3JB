@@ -34,7 +34,7 @@
         </button>
         <a class="brand" href="#history"
           ><span class="brand__icon" data-icon="compass"></span
-          ><span>ОСТРОВА РУК<small>МИНИ-ВИКИ FAR CRY 3</small></span></a
+          ><span>Острова Рук<small>Полевой журнал Far Cry 3</small></span></a
         >
         <button type="button" class="button--small site-header__feedback" data-feedback>
           <span data-icon="mail"></span> Обратная связь
@@ -44,7 +44,7 @@
     <div class="edge-nav" id="edge-nav">
       <div class="edge-nav__trigger" aria-hidden="true"></div>
       <nav class="edge-nav__links" aria-label="Быстрая навигация" inert>
-        <p class="edge-nav__title">Разделы мини-вики</p>
+        <p class="edge-nav__title">Острова Рук</p>
       </nav>
     </div>
     <dialog id="menu" class="drawer" aria-labelledby="menu-title">
@@ -52,10 +52,10 @@
         <strong id="menu-title">Разделы</strong
         ><button type="button" class="button--icon" aria-label="Закрыть меню" data-close>×</button>
       </div>
-      <nav aria-label="Разделы мини-вики">
-        <a href="#history"><span data-icon="user"></span> История Джейсона <b>→</b></a>
-        <a href="#guides"><span data-icon="flag"></span> Гайды по заданиям <b>→</b></a>
-        <a href="#map"><span data-icon="map"></span> Карта мира <b>→</b></a>
+      <nav aria-label="Разделы журнала">
+        <a href="#history"><span data-icon="user"></span> История</a>
+        <a href="#guides"><span data-icon="flag"></span> Задания</a>
+        <a href="#map"><span data-icon="map"></span> Карта</a>
       </nav>
     </dialog>
     <main class="shell" id="main" tabindex="-1">
@@ -71,47 +71,35 @@
             />
           </div>
           <div class="hero__copy">
-            <p class="eyebrow"><span data-icon="compass"></span> ПЕРСОНАЖ FAR CRY 3</p>
-            <h1>Джейсон <br />Броди</h1>
+            <h1>Джейсон Броди</h1>
             <p>
-              Поездка с друзьями на острова Рук оборачивается пленом. Чтобы выбраться и найти
-              остальных, Джейсону приходится освоиться в незнакомом мире.
+              Джейсон приезжает на острова Рук с друзьями. После пленения и побега из лагеря Вааса
+              он учится выживать на острове и ищет тех, кто остался у пиратов.
             </p>
-            <a class="button button--primary" id="learn" href="#timeline"
-              >Узнать больше <span>↓</span></a
-            >
+            <a class="text-link" id="learn" href="#timeline">К хронологии</a>
           </div>
         </article>
         <section class="story-section" id="timeline">
           <div class="story-section__heading">
-            <div>
-              <p class="eyebrow">БИОГРАФИЯ</p>
-              <h2>История Джейсона</h2>
-            </div>
-            <a class="text-link" href="#guides">К гайдам <span aria-hidden="true">↗</span></a>
+            <h2>Хронология</h2>
           </div>
           <div class="timeline" id="episodes"></div>
         </section>
         <section class="story-section" id="gallery">
           <div class="story-section__heading">
-            <div>
-              <p class="eyebrow">ГАЛЕРЕЯ</p>
-              <h2>Места действия</h2>
-            </div>
-            <a class="text-link" href="#map">К карте <span aria-hidden="true">↗</span></a>
+            <h2>Места действия</h2>
+            <a class="text-link" href="#map">К карте</a>
           </div>
           <div class="gallery" id="gallery-items"></div>
         </section>
       </section>
       <section id="view-guides" hidden>
         <div class="page-heading">
-          <p class="eyebrow"><span data-icon="flag"></span> СЮЖЕТ FAR CRY 3</p>
-          <h1>Гайды по заданиям</h1>
-          <p>Цели, ключевые шаги и подсказки к трём заданиям Джейсона на северном острове.</p>
+          <h1>Задания</h1>
         </div>
         <div class="guide">
           <aside class="panel item-index" aria-labelledby="guide-index-title">
-            <h2 id="guide-index-title">Задания</h2>
+            <h2 id="guide-index-title">Порядок прохождения</h2>
             <div id="guide-links"></div>
           </aside>
           <div id="guide-details"></div>
@@ -119,9 +107,7 @@
       </section>
       <section id="view-map" hidden>
         <div class="page-heading">
-          <p class="eyebrow"><span data-icon="map"></span> АТЛАС ОСТРОВОВ</p>
-          <h1>Карта мира</h1>
-          <p>Выбери метку на схеме или в списке, чтобы перейти к связанному заданию.</p>
+          <h1>Карта</h1>
         </div>
         <div class="atlas">
           <div class="atlas__figure" id="map-figure" role="group" aria-labelledby="map-caption">
@@ -133,11 +119,11 @@
             <p class="atlas__legend" id="map-caption">Острова Рук · схема без масштаба</p>
           </div>
           <aside class="atlas__sidebar" aria-labelledby="map-index-title">
+            <div class="panel atlas__place" id="place" aria-live="polite"></div>
             <div class="panel item-index">
               <h2 id="map-index-title">Метки на карте</h2>
               <div id="map-links"></div>
             </div>
-            <div class="panel atlas__place" id="place" aria-live="polite"></div>
           </aside>
         </div>
       </section>
