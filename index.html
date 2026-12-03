@@ -13,30 +13,11 @@
     <script defer src="scripts/content.js"></script>
     <script defer src="scripts/script.js"></script>
     <script defer src="scripts/feedback.js"></script>
-    <script defer src="scripts/foliage.js"></script>
   </head>
   <body>
     <div class="edge-foliage" aria-hidden="true">
-      <div class="edge-foliage__side edge-foliage__side--left">
-        <img
-          class="edge-foliage__frond"
-          src="assets/palm-fronds.webp"
-          alt=""
-          width="510"
-          height="253"
-          decoding="async"
-        />
-      </div>
-      <div class="edge-foliage__side edge-foliage__side--right">
-        <img
-          class="edge-foliage__frond"
-          src="assets/palm-fronds.webp"
-          alt=""
-          width="510"
-          height="253"
-          decoding="async"
-        />
-      </div>
+      <div class="edge-foliage__side edge-foliage__side--left"></div>
+      <div class="edge-foliage__side edge-foliage__side--right"></div>
     </div>
     <a class="skip" href="#main">К содержанию</a>
     <header class="site-header">
@@ -61,7 +42,9 @@
     </header>
     <div class="edge-nav" id="edge-nav">
       <div class="edge-nav__trigger" aria-hidden="true"></div>
-      <nav class="edge-nav__links" aria-label="Быстрая навигация" inert></nav>
+      <nav class="edge-nav__links" aria-label="Быстрая навигация" inert>
+        <p class="edge-nav__title">Разделы мини-вики</p>
+      </nav>
     </div>
     <dialog id="menu" class="drawer" aria-labelledby="menu-title">
       <div class="dialog__heading">

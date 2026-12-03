@@ -35,6 +35,7 @@ for (const link of menu.querySelectorAll("nav a")) edgeLinks.append(link.cloneNo
 function closeEdgeNav() {
   clearTimeout(edgeCloseTimer);
   edgeNav.classList.remove("edge-nav--open");
+  document.body.classList.remove("edge-menu-open");
   edgeLinks.inert = true;
 }
 
@@ -48,12 +49,9 @@ function scheduleEdgeClose() {
 edgeTrigger.addEventListener("pointerenter", (event) => {
   if (event.pointerType !== "mouse" || !edgePointer.matches) return;
   clearTimeout(edgeCloseTimer);
-  if (edgeLinks.inert) {
-    const y = Math.max(12, Math.min(event.clientY - 25, innerHeight - 64));
-    edgeNav.style.setProperty("--edge-nav-top", y + "px");
-  }
   edgeLinks.inert = false;
   edgeNav.classList.add("edge-nav--open");
+  document.body.classList.add("edge-menu-open");
 });
 edgeTrigger.addEventListener("pointerleave", scheduleEdgeClose);
 edgeLinks.addEventListener("pointerenter", () => clearTimeout(edgeCloseTimer));
@@ -66,9 +64,15 @@ edgeLinks.addEventListener("click", (event) => {
 });
 edgePointer.addEventListener("change", closeEdgeNav);
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || edgeLinks.inert) return;
-  if (edgeLinks.contains(document.activeElement)) menuButton.focus({ preventScroll: true });
-  closeEdgeNav();
+  if (event.key !== "Escape") return;
+  if (menu.open) {
+    menu.close();
+    menuButton.focus({ preventScroll: true });
+  }
+  if (!edgeLinks.inert) {
+    if (edgeLinks.contains(document.activeElement)) menuButton.focus({ preventScroll: true });
+    closeEdgeNav();
+  }
 });
 
 byId("episodes").innerHTML = story
@@ -266,14 +270,21 @@ function closeOnBackdrop(dialog) {
 
 menuButton.addEventListener("click", () => {
   closeEdgeNav();
-  menu.showModal();
+  if (menu.open) {
+    menu.close();
+    return;
+  }
+  menu.show();
   menuButton.setAttribute("aria-expanded", "true");
 });
 menu.addEventListener("close", () => menuButton.setAttribute("aria-expanded", "false"));
 menu.querySelector("nav").addEventListener("click", (event) => {
   if (event.target.closest("a")) menu.close();
 });
-for (const dialog of [menu, lightbox, feedback]) closeOnBackdrop(dialog);
+document.addEventListener("pointerdown", (event) => {
+  if (menu.open && !menu.contains(event.target) && !menuButton.contains(event.target)) menu.close();
+});
+for (const dialog of [lightbox, feedback]) closeOnBackdrop(dialog);
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => button.closest("dialog").close());
 }

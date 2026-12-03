@@ -65,7 +65,7 @@ body {
   color: var(--ink);
   font: 400 16px/1.55 var(--body);
 }
-body:has(dialog[open]) {
+body:has(dialog:modal) {
   overflow: hidden;
 }
 a {
@@ -581,25 +581,15 @@ dialog::backdrop {
 }
 .drawer {
   position: fixed;
-  inset: 0 auto 0 0;
+  z-index: 3;
+  inset: 63px auto auto var(--page-gutter);
   margin: 0;
-  width: min(340px, calc(100vw - 24px));
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  border-radius: 0 14px 14px 0;
-  padding: 20px 18px;
+  width: min(320px, calc(100vw - 2 * var(--page-gutter)));
+  border-radius: 8px;
+  padding: 10px;
 }
-.drawer[open] {
-  animation: slide-in 0.22s ease-out;
-}
-@keyframes slide-in {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
+.drawer .dialog__heading {
+  display: none;
 }
 .dialog__heading {
   display: flex;
@@ -614,7 +604,7 @@ dialog::backdrop {
 .drawer nav {
   display: grid;
   gap: 8px;
-  margin-top: 22px;
+  margin-top: 0;
 }
 .drawer nav a {
   display: flex;
@@ -864,9 +854,15 @@ textarea:focus {
   outline: none;
 }
 
-/* A mouse can reveal the same navigation along the left edge. */
+/* Desktop navigation opens when the mouse reaches the left edge. */
 .edge-nav {
   display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 670px) {
+  #menu-open:not(:focus-visible):not([aria-expanded="true"]) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
 }
 @media (hover: hover) and (pointer: fine) and (min-width: 670px) {
   .edge-nav {
@@ -876,35 +872,38 @@ textarea:focus {
     position: fixed;
     z-index: 3;
     inset: 0 auto 0 0;
-    width: 12px;
+    width: 22px;
   }
   .edge-nav__links {
     position: fixed;
     z-index: 4;
-    top: var(--edge-nav-top, 80px);
-    left: 0;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px 4px 4px;
-    border: 1px solid var(--line);
-    border-radius: 0 8px 8px 0;
+    inset: 0 auto 0 0;
+    width: min(320px, 42vw);
+    overflow-y: auto;
+    padding: 32px 20px;
+    border-right: 1px solid var(--line);
     background: var(--surface);
     visibility: hidden;
-    transform: translateX(-102%);
-    transition: transform 180ms ease-out, visibility 180ms;
+    transform: translateX(-100%);
+    transition: transform 230ms ease-out, visibility 230ms;
   }
   .edge-nav--open .edge-nav__links {
     visibility: visible;
     transform: translateX(0);
   }
+  .edge-nav__title {
+    margin: 0 0 22px;
+    font: 800 22px var(--title);
+  }
   .edge-nav__links a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    padding: 6px 12px;
-    border-radius: 5px;
+    gap: 10px;
+    min-height: 48px;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
     font-size: 14px;
     font-weight: 700;
   }
@@ -914,7 +913,15 @@ textarea:focus {
     color: var(--amber);
   }
   .edge-nav__links b {
-    display: none;
+    margin-left: auto;
+    color: var(--amber);
+  }
+  .edge-foliage__side--left {
+    transition: transform 230ms ease-out, opacity 230ms ease-out;
+  }
+  .edge-menu-open .edge-foliage__side--left {
+    transform: translateX(-100%);
+    opacity: 0;
   }
 }
 .shell--footer {
@@ -966,26 +973,28 @@ textarea:focus {
 }
 .edge-foliage__side {
   position: absolute;
-  width: clamp(130px, 13vw, 208px);
-  opacity: 0.68;
+  inset-block: 0;
+  width: clamp(120px, 14vw, 230px);
+  background: url("../assets/palm-fronds.webp") repeat-y left top / 100% auto;
+  opacity: 0.9;
 }
 .edge-foliage__side--left {
-  --frond-rest: -15deg;
-  left: clamp(-93px, -5.7vw, -57px);
-  top: 58%;
+  left: max(-95px, -6vw);
 }
 .edge-foliage__side--right {
-  --frond-rest: 16deg;
-  right: clamp(-83px, -5.2vw, -51px);
-  top: 20%;
+  right: max(-95px, -6vw);
+  background-position: left 50px;
   transform: scaleX(-1);
 }
-.edge-foliage__frond {
-  transform-origin: 0 55%;
-  transform: rotate(calc(var(--frond-rest) + var(--frond-tilt, 0deg)));
-}
 @media (max-width: 669px) {
-  .edge-foliage {
-    display: none;
+  .edge-foliage__side {
+    width: 72px;
+    opacity: 0.65;
+  }
+  .edge-foliage__side--left {
+    left: -48px;
+  }
+  .edge-foliage__side--right {
+    right: -48px;
   }
 }

@@ -220,7 +220,7 @@ async function screen(page, id, key, extras = {}) {
   await page.goto("about:blank");
   await page.goto(entry + "#" + id);
   await paint(page);
-  if (extras.menu) await page.locator("#menu-open").click();
+  if (extras.menu) await page.locator("#menu-open").press("Enter");
   if (extras.photo !== undefined) {
     await page.locator('[data-photo="' + extras.photo + '"]').click();
     await paint(page);
@@ -263,11 +263,11 @@ async function check(page, width) {
   const fit = () => page.evaluate(() => document.documentElement.scrollWidth === innerWidth);
   assert.ok(await fit());
   assert.equal(await page.locator(".atlas__figure > img").count(), 0);
-  await page.getByRole("button", { name: "Меню", exact: true }).click();
+  await page.getByRole("button", { name: "Меню", exact: true }).press("Enter");
   assert.ok(await page.locator("#menu").isVisible());
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#menu").isVisible(), false);
-  await page.getByRole("button", { name: "Меню", exact: true }).click();
+  await page.getByRole("button", { name: "Меню", exact: true }).press("Enter");
   await page.getByRole("navigation").getByRole("link", { name: /Гайды/ }).click();
   await page.locator("#view-guides").waitFor({ state: "visible" });
   await page.locator('#guide-links [href="#guide-cave"]').click();
@@ -378,40 +378,21 @@ async function main() {
     await edgeNav.getByRole("link", { name: "Гайды по заданиям" }).click();
     await foliage.waitForURL(/#guides$/);
     await edgeNav.waitFor({ state: "hidden" });
-    await foliage.goto(entry);
-    const frond = foliage.locator(".edge-foliage__frond").first();
-    assert.ok(await frond.isVisible());
-    assert.ok(
-      await frond.evaluate(async (image) => {
-        await image.decode();
-        return image.naturalWidth > 0;
-      }),
-    );
-    await foliage.mouse.move(120, 360);
-    await foliage.mouse.move(40, 445, { steps: 7 });
-    await foliage.waitForFunction(
-      () =>
-        Math.abs(
-          parseFloat(
-            document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt"),
-          ),
-        ) > 1,
-    );
-    await foliage.waitForFunction(
-      () =>
-        document.querySelector(".edge-foliage__frond").style.getPropertyValue("--frond-tilt") ===
-        "0.00deg",
-    );
-    await foliage.emulateMedia({ reducedMotion: "reduce" });
-    await foliage.mouse.move(120, 360);
-    await foliage.mouse.move(40, 445, { steps: 7 });
-    assert.equal(await frond.evaluate((image) => image.style.getPropertyValue("--frond-tilt")), "");
-    assert.equal(
-      await foliage
-        .locator(".edge-foliage")
-        .evaluate((layer) => getComputedStyle(layer).pointerEvents),
-      "none",
-    );
+    await foliage.mouse.move(500, 400);
+    await foliage.mouse.move(2, 360);
+    const leftLeaves = foliage.locator(".edge-foliage__side--left");
+    await leftLeaves.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished));
+    });
+    assert.equal(await leftLeaves.evaluate((element) => getComputedStyle(element).opacity), "0");
+    assert.equal(await edgeNav.evaluate((element) => element.getBoundingClientRect().height), 900);
+    await foliage.mouse.move(700, 380);
+    await edgeNav.waitFor({ state: "hidden" });
+    assert.ok(Number(await leftLeaves.evaluate((element) => getComputedStyle(element).opacity)) > 0);
+    await foliage.setViewportSize({ width: 390, height: 844 });
+    await foliage.mouse.move(2, 360);
+    assert.equal(await edgeNav.isVisible(), false);
+    assert.equal(await leftLeaves.evaluate((element) => getComputedStyle(element).transitionDuration), "0s");
     await foliage.close();
     for (const width of [320, 390, 768, 820, 1200, 1440]) {
       const page = await browser.newPage({
