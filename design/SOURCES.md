@@ -35,3 +35,9 @@
 - Пальмовые листья по краям браузерного прототипа созданы в ImageGen и сохранены в WebP с прозрачным фоном.
 - Схема островов Рук и иконки сделаны для проекта. Схема показывает связь мест с заданиями в условном масштабе.
 - Тексты написаны своими словами. Названия и порядок игровых действий сверены по страницам [Make a Break for It](https://farcry.fandom.com/wiki/Make_a_Break_for_It), [Down in Amanaki Town](https://farcry.fandom.com/wiki/Down_in_Amanaki_Town) и [Mushrooms in the Deep](https://farcry.fandom.com/wiki/Mushrooms_in_the_Deep).
+
+## Биография и прохождение
+
+- Общий контекст истории — [Far Cry 3 на сайте Ubisoft](https://www.ubisoft.com/en-us/games/far-cry-3) и [сюжетный трейлер Ubisoft](https://www.youtube.com/watch?v=wEZfi1QfdIE). Родственные связи и биография сверены со [справочником персонажей Prima Games](https://primagames.com/eguides/far-cry-3-with-interactive-map-eguide/essentials/cast-of-characters/cast-of-characters).
+- Порядок событий и шаги прохождения сверены с [записью сюжетной кампании](https://steamcommunity.com/sharedfiles/filedetails/?id=3747298937) и [прохождением северного острова Prima Games](https://primagames.com/eguides/far-cry-3-with-interactive-map-eguide/walkthrough/the-main-campaign/the-north-island).
+- На схеме у Аманаки собраны задания деревни, ближайшего аванпоста и ранчо, а также задание, которое выдаёт Деннис в деревне. Точка у Эрнхардта связывает задания в пещерах и укрытие, куда Джейсон привозит Лизу после отеля. Точки отмечают районы и связи по сюжету.

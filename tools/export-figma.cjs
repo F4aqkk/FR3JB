@@ -14,7 +14,6 @@ const builds = [
   { name: "Планшет", width: 820, height: 1024 },
   { name: "Телефон", width: 390, height: 844 },
 ];
-const missions = ["escape", "amanaki", "cave"];
 const photos = ["Побережье Рук", "Окрестности Аманаки", "Прибрежная пещера"];
 
 function readLayers({ selector, overlay }) {
@@ -303,6 +302,17 @@ async function check(page, width) {
   await page.locator("#place").getByRole("heading", { name: "Лагерь Вааса" }).waitFor();
   await page.locator("#place").getByRole("link", { name: "Задание «Побег»" }).click();
   await page.waitForURL(/#guide-escape$/);
+  await page.locator('#guide-links [href="#guide-harvest"]').click();
+  await page.getByRole("heading", { name: "Сводка" }).waitFor();
+  await page.getByRole("heading", { name: "Прохождение" }).waitFor();
+  await page.getByRole("link", { name: "На карте", exact: true }).click();
+  await page.waitForURL(/#map-harvest$/);
+  assert.equal(await page.locator('[data-pin="amanaki"]').getAttribute("aria-current"), "location");
+  assert.equal(await page.locator("#place a[aria-current]").getAttribute("href"), "#guide-harvest");
+  assert.equal(await page.locator("#place a").count(), 4);
+  await page.getByRole("button", { name: /Пещера у дома доктора/ }).click();
+  await page.locator("#place").getByRole("link", { name: "Задание «Хлопоты»" }).click();
+  await page.waitForURL(/#guide-busy$/);
   await page.goto(entry + "#history");
   await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
   await page.getByRole("button", { name: "Следующее фото" }).click();
@@ -393,7 +403,9 @@ async function main() {
   try {
     const foliage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await foliage.goto(entry);
+    await foliage.locator(".episode").first().scrollIntoViewIfNeeded();
     await foliage.locator(".episode.card--revealed").first().waitFor({ state: "visible" });
+    await foliage.evaluate(() => window.scrollTo(0, 0));
     const edgeNav = foliage.getByRole("navigation", { name: "Быстрая навигация" });
     const leftLeaves = foliage.locator(".edge-foliage__side--left");
     await foliage.mouse.move(580, 300);
@@ -448,6 +460,9 @@ async function main() {
     for (const [index, layout] of builds.entries()) {
       const page = await browser.newPage({ viewport: layout, reducedMotion: "reduce" });
       const screens = [await screen(page, "history", "history")];
+      const missions = await page
+        .locator("#guide-links a")
+        .evaluateAll((links) => links.map((link) => link.hash.slice("#guide-".length)));
       await page.screenshot({
         path: path.join(output, ["desktop.jpg", "tablet.jpg", "mobile.jpg"][index]),
         type: "jpeg",

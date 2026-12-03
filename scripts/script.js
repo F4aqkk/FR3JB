@@ -1,4 +1,9 @@
-const { story, gallery, missions } = window.WIKI;
+const { gallery, missions, sites } = window.WIKI;
+const mapSites = Object.entries(sites).map(([id, site]) => ({
+  id,
+  ...site,
+  missions: missions.filter((mission) => mission.site === id),
+}));
 const byId = (id) => document.getElementById(id);
 const svg = {
   menu: '<path d="M3 6h18M3 12h18M3 18h12"/>',
@@ -75,15 +80,13 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-byId("episodes").innerHTML = story
-  .map(({ title, text, missionId }, index) => {
-    const mission = missions.find(({ id }) => id === missionId);
-    const link = mission
-      ? `<a class="text-link" href="#guide-${mission.id}">Задание «${mission.title}»</a>`
-      : "";
+byId("episodes").innerHTML = missions
+  .map(({ id, title, event, story }, index) => {
     return `<article class="episode">
       <span class="episode__number" aria-hidden="true">${ordinal(index)}</span>
-      <div><h3>${title}</h3><p>${text}</p>${link}</div>
+      <div><h3>${event}</h3><p>${story}</p>
+        <a class="text-link" href="#guide-${id}">Задание «${title}»</a>
+      </div>
     </article>`;
   })
   .join("");
@@ -118,72 +121,51 @@ const revealCards = new IntersectionObserver(
 );
 for (const card of document.querySelectorAll(".episode, .gallery__item")) revealCards.observe(card);
 
-function listLink(mission, index, type) {
-  const label = type === "guide" ? mission.title : mission.place;
-  return (
-    '<a class="item-index__link" href="#' +
-    type +
-    "-" +
-    mission.id +
-    '"><span class="item-index__number">' +
-    ordinal(index) +
-    "</span><span>" +
-    label +
-    '</span><span aria-hidden="true">›</span></a>'
-  );
+function listLink(target, label, index) {
+  return `<a class="item-index__link" href="#${target}">
+    <span class="item-index__number">${ordinal(index)}</span><span>${label}</span>
+    <span aria-hidden="true">›</span></a>`;
 }
 
 byId("guide-links").innerHTML = missions
-  .map((mission, index) => listLink(mission, index, "guide"))
+  .map((mission, index) => listLink("guide-" + mission.id, mission.title, index))
   .join("");
-byId("map-links").innerHTML = missions
-  .map((mission, index) => listLink(mission, index, "map"))
+byId("map-links").innerHTML = mapSites
+  .map((site, index) => listLink("map-" + site.id, site.name, index))
   .join("");
-byId("map-pins").innerHTML = missions
-  .map(
-    (mission, index) =>
-      '<button class="atlas__pin" type="button" data-pin="' +
-      mission.id +
-      '" aria-label="' +
-      mission.place +
-      '" style="left:' +
-      mission.pos[0] +
-      "%;top:" +
-      mission.pos[1] +
-      '%">' +
-      ordinal(index) +
-      "</button>",
-  )
+byId("map-pins").innerHTML = mapSites
+  .map(({ id, name, pos: [left, top], missions }, index) => {
+    const count = missions.length;
+    const badge = count > 1 ? `<span class="atlas__pin-count" aria-hidden="true">${count}</span>` : "";
+    const label = count > 1 ? `${name}, заданий: ${count}` : name;
+    return `<button class="atlas__pin" type="button" data-pin="${id}" aria-label="${label}"
+      style="left:${left}%;top:${top}%">${ordinal(index)}${badge}</button>`;
+  })
   .join("");
 
 function renderGuide(mission) {
-  byId("guide-details").innerHTML =
-    '<article class="panel guide__card"><img src="assets/' +
-    mission.art +
-    '.webp" alt="" width="900" height="600"><p class="eyebrow">' +
-    mission.en +
-    "</p><h2>" +
-    mission.title +
-    "</h2><h3>Цель</h3><p>" +
-    mission.goal +
-    "</p><h3>Основные шаги</h3><ol>" +
-    mission.steps.map((step) => "<li>" + step + "</li>").join("") +
-    "</ol>" +
-    (mission.tip ? '<p class="guide__tip"><strong>Подсказка.</strong> ' + mission.tip + "</p>" : "") +
-    '<a class="button" href="#map-' +
-    mission.id +
-    '">На карте</a></article>';
+  const image = mission.art
+    ? `<img src="assets/${mission.art}.webp" alt="" width="900" height="600">`
+    : "";
+  const tip = mission.tip
+    ? `<p class="guide__tip"><strong>Подсказка.</strong> ${mission.tip}</p>`
+    : "";
+  byId("guide-details").innerHTML = `<article class="panel guide__card">
+    ${image}<p class="eyebrow">${mission.en}</p><h2>${mission.title}</h2>
+    <h3>Сводка</h3><p>${mission.summary}</p>
+    <h3>Цель</h3><p>${mission.goal}</p>
+    <h3>Прохождение</h3><ol>${mission.steps.map((step) => `<li>${step}</li>`).join("")}</ol>
+    ${tip}<a class="button" href="#map-${mission.id}">На карте</a>
+  </article>`;
 }
 
-function renderPlace(mission) {
-  byId("place").innerHTML =
-    "<h2>" +
-    mission.place +
-    '</h2><a class="text-link" href="#guide-' +
-    mission.id +
-    '">Задание «' +
-    mission.title +
-    '»</a>';
+function renderPlace(site, selected) {
+  const links = site.missions.map(({ id, title, place }) => {
+    const current = id === selected.id ? ' aria-current="true"' : "";
+    const detail = place ? `<p>${place}</p>` : "";
+    return `<li><a href="#guide-${id}"${current}>Задание «${title}»</a>${detail}</li>`;
+  });
+  byId("place").innerHTML = `<h2>${site.name}</h2><ul class="atlas__missions">${links.join("")}</ul>`;
 }
 
 function markCurrent(selector, value) {
@@ -213,8 +195,9 @@ function showRoute(initial = false) {
   if (section === "map") {
     const mapArt = byId("map-art");
     if (mapArt) mapArt.replaceWith(mapArt.content.cloneNode(true));
-    renderPlace(mission);
-    markCurrent("#map-links a, .atlas__pin", "#map-" + mission.id);
+    const site = mapSites.find(({ id }) => id === mission.site);
+    renderPlace(site, mission);
+    markCurrent("#map-links a, .atlas__pin", "#map-" + site.id);
   }
 
   activeSection = section;
