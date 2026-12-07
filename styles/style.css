@@ -1014,7 +1014,7 @@ textarea:focus {
   inset-block: 0;
   width: clamp(120px, 14vw, 230px);
   opacity: 0.29;
-  filter: brightness(1.25);
+  filter: brightness(1.875);
 }
 .edge-foliage__side::before {
   content: "";
