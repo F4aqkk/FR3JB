@@ -416,16 +416,18 @@ async function main() {
     await foliage.evaluate(() => window.scrollTo(0, 0));
     const edgeNav = foliage.getByRole("navigation", { name: "Быстрая навигация" });
     const leftLeaves = foliage.locator(".edge-foliage__side--left");
-    await foliage.mouse.move(580, 300);
-    await foliage.mouse.move(770, 480, { steps: 8 });
-    await foliage.waitForFunction(() =>
-      [...document.querySelectorAll(".edge-foliage__side")].every(
-        (element) => Math.abs(Number(element.style.getPropertyValue("--frond-sway"))) > 0.5,
-      ),
-    );
-    await foliage.waitForFunction(
-      () => document.querySelector(".edge-foliage__side--left").style.getPropertyValue("--frond-sway") === "0.00",
-    );
+    const rightMotion = foliage.locator(".edge-foliage__side--right canvas");
+    const leftMotion = leftLeaves.locator("canvas");
+    await rightMotion.waitFor({ state: "attached" });
+    await foliage.mouse.move(800, 400);
+    await foliage.mouse.move(1400, 400, { steps: 8 });
+    await rightMotion.waitFor({ state: "visible" });
+    assert.equal(await leftMotion.isVisible(), false);
+    await rightMotion.waitFor({ state: "hidden" });
+    await foliage.mouse.move(720, 400);
+    await foliage.mouse.move(720, 520, { steps: 6 });
+    await leftMotion.waitFor({ state: "visible" });
+    await rightMotion.waitFor({ state: "visible" });
     await foliage.mouse.move(2, 350);
     await edgeNav.getByRole("link", { name: "Задания", exact: true }).click();
     await foliage.waitForURL(/#guides$/);
@@ -445,7 +447,7 @@ async function main() {
     await foliage.mouse.move(320, 450, { steps: 5 });
     assert.equal(await edgeNav.isVisible(), false);
     assert.equal(await leftLeaves.evaluate((element) => getComputedStyle(element).transitionDuration), "0s");
-    assert.equal(await leftLeaves.evaluate((element) => element.style.getPropertyValue("--frond-sway")), "");
+    assert.equal(await leftMotion.count(), 0);
     await foliage.close();
     for (const width of [320, 390, 768, 820, 1200, 1440]) {
       const page = await browser.newPage({

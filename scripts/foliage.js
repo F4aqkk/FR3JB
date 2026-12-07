@@ -2,64 +2,107 @@
   const enabled = matchMedia(
     "(min-width: 670px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
   );
-  const leaves = [...document.querySelectorAll(".edge-foliage__side")].map((element, index) => ({
-    element,
-    side: index === 0 ? 1 : -1,
-    tilt: 0,
-    velocity: 0,
-  }));
+  const sides = [...document.querySelectorAll(".edge-foliage__side")];
+  const texture = new Image();
+  texture.src = new URL("../assets/palm-fronds.webp", document.currentScript.src);
+  let previous;
   let frame = 0;
   let lastFrame = 0;
-  let previousPointer;
+  let leaves = [];
+
+  function prepare() {
+    reset();
+    if (!enabled.matches || !texture.naturalWidth) return;
+    leaves = sides.map((side) => {
+      const bounds = side.getBoundingClientRect();
+      const width = Math.round(bounds.width);
+      const height = Math.ceil(bounds.height);
+      const tileHeight = width * texture.height / texture.width;
+      const offset = parseFloat(getComputedStyle(side).getPropertyValue("--frond-offset")) || 0;
+      const canvas = document.createElement("canvas");
+      const backing = document.createElement("canvas");
+      const scale = Math.min(devicePixelRatio, 2);
+      backing.width = canvas.width = Math.round(width * scale);
+      backing.height = canvas.height = Math.round(height * scale);
+      const buffer = backing.getContext("2d");
+      buffer.scale(scale, scale);
+      for (let y = offset - tileHeight; y < height; y += tileHeight) {
+        buffer.drawImage(texture, 0, y, width, tileHeight);
+      }
+      const context = canvas.getContext("2d");
+      context.scale(scale, scale);
+      canvas.hidden = true;
+      side.append(canvas);
+      return { canvas, backing, context, width, height, scale, spread: 0, drift: 0 };
+    });
+  }
 
   function paint(time) {
-    const step = Math.min((time - lastFrame) / 16.7, 2);
+    const decay = Math.exp(-Math.max(0, time - lastFrame) / 185);
     lastFrame = time;
     let moving = false;
     for (const leaf of leaves) {
-      leaf.velocity = (leaf.velocity - leaf.tilt * 0.095 * step) * Math.pow(0.83, step);
-      leaf.tilt = Math.max(-12, Math.min(12, leaf.tilt + leaf.velocity * step));
-      if (Math.abs(leaf.tilt) < 0.05 && Math.abs(leaf.velocity) < 0.05) {
-        leaf.tilt = leaf.velocity = 0;
-      } else {
-        moving = true;
+      const { canvas, backing, context, width, height, scale } = leaf;
+      leaf.spread *= decay;
+      leaf.drift *= decay;
+      if (Math.abs(leaf.drift) + leaf.spread < 0.25) {
+        canvas.hidden = true;
+        continue;
       }
-      leaf.element.style.setProperty("--frond-sway", leaf.tilt.toFixed(2));
+      moving = true;
+      canvas.hidden = false;
+      context.clearRect(0, 0, width, height);
+      // Warp neighbouring rows together so the painted fronds stay continuous.
+      const radius = 110;
+      let top = 0;
+      for (let y = 6; y < height + 6; y += 6) {
+        const end = Math.min(y, height);
+        const distance = (end - previous.y) / radius;
+        const weight = Math.exp(-distance * distance);
+        const edgeFade = Math.min(1, end / 90, (height - end) / 90);
+        const displaced = end + edgeFade * weight *
+          (leaf.drift + leaf.spread * Math.tanh(distance * 3));
+        const bottom = Math.round(displaced * scale) / scale;
+        const start = y - 6;
+        context.drawImage(backing, 0, start * scale, backing.width, (end - start) * scale,
+          0, top, width, bottom - top);
+        top = bottom;
+      }
     }
     frame = moving ? requestAnimationFrame(paint) : 0;
   }
 
   function nudge(event) {
-    if (!enabled.matches || event.pointerType !== "mouse") return;
-    const prior = previousPointer;
-    previousPointer = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-    if (!prior || event.timeStamp - prior.time > 180) return;
-
-    const dx = event.clientX - prior.x;
-    const dy = event.clientY - prior.y;
-    if (!dx && !dy) return;
-    for (const leaf of leaves) {
-      const edgeDistance = leaf.side === 1 ? event.clientX : innerWidth - event.clientX;
-      const strength = 0.28 + 0.72 * Math.max(0, 1 - edgeDistance / (innerWidth * 0.55));
-      const impulse = (dy * 0.055 + dx * leaf.side * 0.033) * strength;
-      leaf.velocity = Math.max(-3.8, Math.min(3.8, leaf.velocity + impulse));
+    if (!leaves.length || event.pointerType !== "mouse") return;
+    const prior = previous;
+    previous = { x: event.clientX, y: event.clientY };
+    if (!prior) return;
+    const dx = previous.x - prior.x;
+    const dy = previous.y - prior.y;
+    for (const [index, leaf] of leaves.entries()) {
+      const distance = index === 0 ? previous.x : innerWidth - previous.x;
+      const near = Math.max(0, 1 - distance / Math.max(260, innerWidth * 0.35));
+      const approach = Math.max(0, index === 0 ? -dx : dx);
+      leaf.spread = Math.min(35, leaf.spread + approach * near * 0.85);
+      leaf.drift = Math.max(-24, Math.min(24, leaf.drift + dy * (0.16 + near * 0.45)));
     }
-    if (frame) return;
-    lastFrame = performance.now();
-    frame = requestAnimationFrame(paint);
+    if (!frame) {
+      lastFrame = performance.now();
+      frame = requestAnimationFrame(paint);
+    }
   }
 
   function reset() {
     cancelAnimationFrame(frame);
     frame = 0;
-    previousPointer = undefined;
-    for (const leaf of leaves) {
-      leaf.velocity = leaf.tilt = 0;
-      leaf.element.style.removeProperty("--frond-sway");
-    }
+    previous = undefined;
+    for (const leaf of leaves) leaf.canvas.remove();
+    leaves = [];
   }
 
+  texture.addEventListener("load", prepare);
   window.addEventListener("pointermove", nudge, { passive: true });
-  window.addEventListener("blur", reset);
-  enabled.addEventListener("change", reset);
+  window.addEventListener("resize", prepare);
+  window.addEventListener("blur", prepare);
+  enabled.addEventListener("change", prepare);
 })();
