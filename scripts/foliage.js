@@ -3,6 +3,8 @@
     "(min-width: 670px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
   );
   const sides = [...document.querySelectorAll(".edge-foliage__side")];
+  const stripHeight = 6;
+  const responseRadius = 110;
   const texture = new Image();
   texture.src = new URL("../assets/palm-fronds.webp?v=sage", document.currentScript.src);
   let previous;
@@ -33,7 +35,8 @@
       context.scale(scale, scale);
       canvas.hidden = true;
       side.append(canvas);
-      return { canvas, backing, context, width, height, scale, spread: 0, drift: 0 };
+      const offsets = new Float64Array(Math.ceil(height / stripHeight) + 1);
+      return { canvas, backing, context, width, height, scale, offsets };
     });
   }
 
@@ -42,30 +45,28 @@
     lastFrame = time;
     let moving = false;
     for (const leaf of leaves) {
-      const { canvas, backing, context, width, height, scale } = leaf;
-      leaf.spread *= decay;
-      leaf.drift *= decay;
-      if (Math.abs(leaf.drift) + leaf.spread < 0.25) {
+      const { canvas, backing, context, width, height, scale, offsets } = leaf;
+      for (let i = 0; i < offsets.length; i++) offsets[i] *= decay;
+      if (!offsets.some((offset) => Math.abs(offset) >= 0.25)) {
+        offsets.fill(0);
         canvas.hidden = true;
         continue;
       }
       moving = true;
       canvas.hidden = false;
       context.clearRect(0, 0, width, height);
-      // Warp neighbouring rows together so the painted fronds stay continuous.
-      const radius = 110;
-      let top = 0;
-      for (let y = 6; y < height + 6; y += 6) {
-        const end = Math.min(y, height);
-        const distance = (end - previous.y) / radius;
-        const weight = Math.exp(-distance * distance);
-        const edgeFade = Math.min(1, end / 90, (height - end) / 90);
-        const displaced = end + edgeFade * weight *
-          (leaf.drift + leaf.spread * Math.tanh(distance * 3));
-        const bottom = Math.round(displaced * scale) / scale;
-        const start = y - 6;
-        context.drawImage(backing, 0, start * scale, backing.width, (end - start) * scale,
-          0, top, width, bottom - top);
+      // Share strip boundaries so individual fronds bend without tearing the texture.
+      let top = Math.round(offsets[0] * scale) / scale;
+      for (let i = 1; i < offsets.length; i++) {
+        const start = (i - 1) * stripHeight;
+        const end = Math.min(i * stripHeight, height);
+        const sourceTop = Math.round(start * scale);
+        const sourceBottom = Math.round(end * scale);
+        const bottom = Math.max(top, Math.round((end + offsets[i]) * scale) / scale);
+        if (bottom > top) {
+          context.drawImage(backing, 0, sourceTop, backing.width, sourceBottom - sourceTop,
+            0, top, width, bottom - top);
+        }
         top = bottom;
       }
     }
@@ -79,12 +80,24 @@
     if (!prior) return;
     const dx = previous.x - prior.x;
     const dy = previous.y - prior.y;
+    if (!dx && !dy) return;
     for (const [index, leaf] of leaves.entries()) {
       const distance = index === 0 ? previous.x : innerWidth - previous.x;
       const near = Math.max(0, 1 - distance / Math.max(260, innerWidth * 0.35));
       const approach = Math.max(0, index === 0 ? -dx : dx);
-      leaf.spread = Math.min(35, leaf.spread + approach * near * 0.85);
-      leaf.drift = Math.max(-24, Math.min(24, leaf.drift + dy * (0.16 + near * 0.45)));
+      const spread = Math.min(28, approach * near * 0.7);
+      const drift = Math.max(-20, Math.min(20, dy * (0.28 + near * 0.35)));
+      const first = Math.min(prior.y, previous.y);
+      const last = Math.max(prior.y, previous.y);
+      for (let i = 0; i < leaf.offsets.length; i++) {
+        const y = Math.min(i * stripHeight, leaf.height);
+        const distance = Math.max(first - y, 0, y - last) / responseRadius;
+        const weight = Math.exp(-distance * distance * 2);
+        const split = Math.tanh((y - previous.y) / 46);
+        const impulse = weight * (drift + spread * split);
+        // Leave a decaying bend in each strip the pointer has passed.
+        leaf.offsets[i] = Math.max(-30, Math.min(30, leaf.offsets[i] + impulse));
+      }
     }
     if (!frame) {
       lastFrame = performance.now();

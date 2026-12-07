@@ -344,7 +344,7 @@ async function check(page, width) {
 }
 
 async function checkFeedbackTransport(page) {
-  const mockEndpoint = "https://formspree.io/f/fr3jbtest";
+  const mockEndpoint = "https://formsubmit.co/ajax/fr3jbtest";
   let requests = 0;
   let allowFirstReply;
   const firstReply = new Promise((resolve) => {
@@ -364,7 +364,11 @@ async function checkFeedbackTransport(page) {
     } else if (requests === 2) {
       await route.abort("failed");
     } else {
-      await route.fulfill({ status: 200, json: { ok: true }, headers: { "access-control-allow-origin": "*" } });
+      await route.fulfill({
+        status: 200,
+        json: { success: requests === 3 ? "false" : "true" },
+        headers: { "access-control-allow-origin": "*" },
+      });
     }
   });
   await page.goto(site);
@@ -396,10 +400,13 @@ async function checkFeedbackTransport(page) {
   await submit.click();
   await alert.filter({ hasText: "Не удалось связаться" }).waitFor();
   await submit.click();
+  await alert.filter({ hasText: "Сервис не принял сообщение" }).waitFor();
+  assert.equal(await message.inputValue(), "Проверка отправки");
+  await submit.click();
   await page.getByRole("status").filter({ hasText: "Сообщение отправлено." }).waitFor();
-  assert.equal(requests, 3);
+  assert.equal(requests, 4);
   assert.equal(await message.inputValue(), "");
-  console.log("Отправка: без адреса, ограничение, ошибка сети и успешный ответ проверены");
+  console.log("Отправка: без адреса, ограничение, ошибка сети, отказ и успешный ответ проверены");
 }
 
 async function main() {
@@ -419,15 +426,47 @@ async function main() {
     const rightMotion = foliage.locator(".edge-foliage__side--right canvas");
     const leftMotion = leftLeaves.locator("canvas");
     await rightMotion.waitFor({ state: "attached" });
+    const samples = await foliage.evaluateHandle(() => {
+      const samples = [];
+      const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+        if (this.canvas.parentElement?.matches(".edge-foliage__side--right") && args.length === 9) {
+          const scale = this.canvas.width / args[7];
+          samples.push({ row: args[2] / scale, offset: args[6] - args[2] / scale });
+        }
+        return drawImage.apply(this, args);
+      };
+      return samples;
+    });
     await foliage.mouse.move(800, 400);
     await foliage.mouse.move(1400, 400, { steps: 8 });
     await rightMotion.waitFor({ state: "visible" });
     assert.equal(await leftMotion.isVisible(), false);
+    assert.ok(await samples.evaluate((rows) =>
+      rows.some(({ row, offset }) => row > 300 && row < 400 && offset < -2) &&
+      rows.some(({ row, offset }) => row > 400 && row < 500 && offset > 2),
+    ));
     await rightMotion.waitFor({ state: "hidden" });
-    await foliage.mouse.move(720, 400);
-    await foliage.mouse.move(720, 520, { steps: 6 });
+    for (const [start, end] of [[80, 810], [810, 80]]) {
+      await foliage.mouse.move(720, start);
+      await rightMotion.waitFor({ state: "hidden" });
+      await samples.evaluate((rows) => { rows.length = 0; });
+      await foliage.mouse.move(720, end);
+      await leftMotion.waitFor({ state: "visible" });
+      await rightMotion.waitFor({ state: "visible" });
+      assert.ok(await samples.evaluate((rows, direction) =>
+        [160, 420, 710].every((height) =>
+          rows.some(({ row, offset }) => Math.abs(row - height) < 15 && direction * offset > 2),
+        ), Math.sign(end - start),
+      ));
+    }
+    await rightMotion.waitFor({ state: "hidden" });
+    await foliage.mouse.move(640, 400);
+    await leftMotion.waitFor({ state: "hidden" });
+    await foliage.mouse.move(50, 400, { steps: 8 });
     await leftMotion.waitFor({ state: "visible" });
-    await rightMotion.waitFor({ state: "visible" });
+    assert.equal(await rightMotion.isVisible(), false);
+    await samples.dispose();
     await foliage.mouse.move(2, 350);
     await edgeNav.getByRole("link", { name: "Задания", exact: true }).click();
     await foliage.waitForURL(/#guides$/);
