@@ -284,7 +284,7 @@ async function check(page, width) {
   assert.ok(await fit());
   await page.getByRole("button", { name: "Деревня Аманаки" }).click();
   await page.locator('#place [href="#guide-amanaki"]').click();
-  await page.getByRole("heading", { name: "В Аманаки" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Деревня Аманаки", exact: true }).waitFor({ state: "visible" });
   await page.goBack();
   await page.getByRole("heading", { name: "Деревня Аманаки" }).waitFor({ state: "visible" });
   await page.goto(entry + "#history");
@@ -307,12 +307,17 @@ async function check(page, width) {
   await page.getByRole("heading", { name: "Прохождение" }).waitFor();
   await page.getByRole("link", { name: "На карте", exact: true }).click();
   await page.waitForURL(/#map-harvest$/);
-  assert.equal(await page.locator('[data-pin="amanaki"]').getAttribute("aria-current"), "location");
+  await page.locator('[data-pin="amanaki"][aria-current="location"]').waitFor({ state: "visible" });
   assert.equal(await page.locator("#place a[aria-current]").getAttribute("href"), "#guide-harvest");
   assert.equal(await page.locator("#place a").count(), 4);
   await page.getByRole("button", { name: /Пещера у дома доктора/ }).click();
   await page.locator("#place").getByRole("link", { name: "Задание «Хлопоты»" }).click();
   await page.waitForURL(/#guide-busy$/);
+  await page.locator("#view-guides").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#guide-links a").count(), 39);
+  await page.locator('#guide-links [href="#guide-finale"]').click();
+  await page.getByRole("heading", { name: "Трудный выбор", exact: true }).waitFor();
+  assert.equal(await page.locator("#guide-links [aria-current] .item-index__number").innerText(), "39");
   await page.goto(entry + "#history");
   await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
   await page.getByRole("button", { name: "Следующее фото" }).click();

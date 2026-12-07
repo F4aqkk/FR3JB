@@ -22,6 +22,7 @@ for (const icon of document.querySelectorAll("[data-icon]")) {
 const ordinal = (index) => String(index + 1).padStart(2, "0");
 const sections = ["history", "guides", "map"];
 const menu = byId("menu");
+const guideLinks = byId("guide-links");
 const feedback = byId("feedback");
 const lightbox = byId("lightbox");
 const menuButton = byId("menu-open");
@@ -81,11 +82,12 @@ document.addEventListener("keydown", (event) => {
 });
 
 byId("episodes").innerHTML = missions
-  .map(({ id, title, event, story }, index) => {
+  .filter(({ story }) => story)
+  .map(({ id, title, originalTitle = title, event, story }, index) => {
     return `<article class="episode">
       <span class="episode__number" aria-hidden="true">${ordinal(index)}</span>
       <div><h3>${event}</h3><p>${story}</p>
-        <a class="text-link" href="#guide-${id}">Задание «${title}»</a>
+        <a class="text-link" href="#guide-${id}">Задание «${originalTitle}»</a>
       </div>
     </article>`;
   })
@@ -127,7 +129,7 @@ function listLink(target, label, index) {
     <span aria-hidden="true">›</span></a>`;
 }
 
-byId("guide-links").innerHTML = missions
+guideLinks.innerHTML = missions
   .map((mission, index) => listLink("guide-" + mission.id, mission.title, index))
   .join("");
 byId("map-links").innerHTML = mapSites
@@ -150,20 +152,23 @@ function renderGuide(mission) {
   const tip = mission.tip
     ? `<p class="guide__tip"><strong>Подсказка.</strong> ${mission.tip}</p>`
     : "";
+  const mapLink = mission.site
+    ? `<a class="button" href="#map-${mission.id}">На карте</a>`
+    : "";
   byId("guide-details").innerHTML = `<article class="panel guide__card">
     ${image}<p class="eyebrow">${mission.en}</p><h2>${mission.title}</h2>
     <h3>Сводка</h3><p>${mission.summary}</p>
     <h3>Цель</h3><p>${mission.goal}</p>
     <h3>Прохождение</h3><ol>${mission.steps.map((step) => `<li>${step}</li>`).join("")}</ol>
-    ${tip}<a class="button" href="#map-${mission.id}">На карте</a>
+    ${tip}${mapLink}
   </article>`;
 }
 
 function renderPlace(site, selected) {
-  const links = site.missions.map(({ id, title, place }) => {
+  const links = site.missions.map(({ id, title, originalTitle = title, place }) => {
     const current = id === selected.id ? ' aria-current="true"' : "";
     const detail = place ? `<p>${place}</p>` : "";
-    return `<li><a href="#guide-${id}"${current}>Задание «${title}»</a>${detail}</li>`;
+    return `<li><a href="#guide-${id}"${current}>Задание «${originalTitle}»</a>${detail}</li>`;
   });
   byId("place").innerHTML = `<h2>${site.name}</h2><ul class="atlas__missions">${links.join("")}</ul>`;
 }
@@ -183,16 +188,24 @@ function showRoute(initial = false) {
   const [kind, key] = hash.split("-");
   const section =
     kind === "guide" || kind === "guides" ? "guides" : kind === "map" ? "map" : "history";
-  const mission = missions.find(({ id }) => id === key) || missions[0];
   const sectionChanged = section !== activeSection;
   for (const id of sections) byId("view-" + id).hidden = id !== section;
   markCurrent("#menu nav a, #edge-nav nav a", "#" + section);
 
   if (section === "guides") {
+    const mission = missions.find(({ id }) => id === key) || missions[0];
     renderGuide(mission);
     markCurrent("#guide-links a", "#guide-" + mission.id);
+    const current = guideLinks.querySelector("[aria-current]");
+    const listBounds = guideLinks.getBoundingClientRect();
+    const linkBounds = current.getBoundingClientRect();
+    if (linkBounds.top < listBounds.top) guideLinks.scrollTop -= listBounds.top - linkBounds.top;
+    if (linkBounds.bottom > listBounds.bottom) {
+      guideLinks.scrollTop += linkBounds.bottom - listBounds.bottom;
+    }
   }
   if (section === "map") {
+    const mission = missions.find(({ id, site }) => id === key && site) || missions[0];
     const mapArt = byId("map-art");
     if (mapArt) mapArt.replaceWith(mapArt.content.cloneNode(true));
     const site = mapSites.find(({ id }) => id === mission.site);

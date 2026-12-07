@@ -441,6 +441,11 @@ h1 {
   font-size: 22px;
   margin-bottom: 12px;
 }
+#guide-links {
+  max-height: min(52dvh, 28rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
 .item-index__link {
   min-height: 49px;
   border-top: 1px solid var(--line);
