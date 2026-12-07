@@ -4,7 +4,7 @@
   );
   const sides = [...document.querySelectorAll(".edge-foliage__side")];
   const texture = new Image();
-  texture.src = new URL("../assets/palm-fronds.webp", document.currentScript.src);
+  texture.src = new URL("../assets/palm-fronds.webp?v=sage", document.currentScript.src);
   let previous;
   let frame = 0;
   let lastFrame = 0;
