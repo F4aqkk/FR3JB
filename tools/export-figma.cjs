@@ -431,21 +431,35 @@ async function main() {
       const drawImage = CanvasRenderingContext2D.prototype.drawImage;
       CanvasRenderingContext2D.prototype.drawImage = function (...args) {
         if (this.canvas.parentElement?.matches(".edge-foliage__side--right") && args.length === 9) {
-          const scale = this.canvas.width / args[7];
-          samples.push({ row: args[2] / scale, offset: args[6] - args[2] / scale });
+          const scale = Math.min(devicePixelRatio, 2);
+          const tip = args[1] + args[3] === this.canvas.width;
+          const position = (args[1] + args[3] / 2) / this.canvas.width;
+          if (tip || (position > 0.51 && position < 0.55)) {
+            samples.push({ tip, row: args[2] / scale, offset: (args[6] - args[2]) / scale });
+          }
         }
         return drawImage.apply(this, args);
       };
       return samples;
     });
     await foliage.mouse.move(800, 400);
-    await foliage.mouse.move(1400, 400, { steps: 8 });
+    const firstBend = await samples.evaluate(async (rows) => {
+      window.dispatchEvent(new PointerEvent("pointermove", {
+        clientX: 1400, clientY: 400, pointerType: "mouse",
+      }));
+      await new Promise(requestAnimationFrame);
+      return rows.filter(({ offset }) => Math.abs(offset) > 2);
+    });
+    assert.ok(firstBend.length > 0 && firstBend.every(({ tip }) => tip),
+      "The frond tip should move before the inner section");
     await rightMotion.waitFor({ state: "visible" });
     assert.equal(await leftMotion.isVisible(), false);
     assert.ok(await samples.evaluate((rows) =>
-      rows.some(({ row, offset }) => row > 300 && row < 400 && offset < -2) &&
-      rows.some(({ row, offset }) => row > 400 && row < 500 && offset > 2),
+      rows.some(({ tip, row, offset }) => tip && row > 300 && row < 400 && offset < -2) &&
+      rows.some(({ tip, row, offset }) => tip && row > 400 && row < 500 && offset > 2),
     ));
+    await foliage.waitForFunction((rows) => rows.some(({ tip, offset }) => !tip && Math.abs(offset) > 2),
+      samples, { timeout: 1000 });
     await rightMotion.waitFor({ state: "hidden" });
     for (const [start, end] of [[80, 810], [810, 80]]) {
       await foliage.mouse.move(720, start);
@@ -456,7 +470,7 @@ async function main() {
       await rightMotion.waitFor({ state: "visible" });
       assert.ok(await samples.evaluate((rows, direction) =>
         [160, 420, 710].every((height) =>
-          rows.some(({ row, offset }) => Math.abs(row - height) < 15 && direction * offset > 2),
+          rows.some(({ tip, row, offset }) => tip && Math.abs(row - height) < 15 && direction * offset > 2),
         ), Math.sign(end - start),
       ));
     }

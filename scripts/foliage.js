@@ -4,6 +4,10 @@
   );
   const sides = [...document.querySelectorAll(".edge-foliage__side")];
   const stripHeight = 6;
+  const columnWidth = 5;
+  const bendSteps = 8;
+  // The shorter frond reaches about three quarters of the texture's width.
+  const tipStart = 0.75;
   const responseRadius = 110;
   const texture = new Image();
   texture.src = new URL("../assets/palm-fronds.webp?v=sage", document.currentScript.src);
@@ -32,43 +36,92 @@
         buffer.drawImage(texture, 0, y, width, tileHeight);
       }
       const context = canvas.getContext("2d");
-      context.scale(scale, scale);
       canvas.hidden = true;
       side.append(canvas);
-      const offsets = new Float64Array(Math.ceil(height / stripHeight) + 1);
-      return { canvas, backing, context, width, height, scale, offsets };
+      const rows = Math.ceil(height / stripHeight) + 1;
+      const bends = Array.from({ length: bendSteps + 1 }, () => new Float64Array(rows));
+      const shifts = new Int32Array(rows);
+      const visibleWidth = Math.min(bounds.right, innerWidth) - Math.max(bounds.left, 0);
+      const columns = [];
+      for (let x = Math.max(0, Math.floor(width - visibleWidth)); x < width; x += columnWidth) {
+        const end = Math.min(x + columnWidth, width);
+        const position = Math.min(1, (x + end) / (2 * width * tipStart));
+        const step = position * bendSteps;
+        const lower = Math.min(Math.floor(step), bendSteps - 1);
+        const left = Math.round(x * scale);
+        columns.push({
+          left,
+          width: Math.round(end * scale) - left,
+          position,
+          before: bends[lower],
+          after: bends[lower + 1],
+          blend: step - lower,
+        });
+      }
+      return { canvas, backing, context, height, scale, bends, shifts, columns };
     });
   }
 
+  function paintColumn(leaf, column) {
+    const { backing, context, height, scale, shifts } = leaf;
+    const { left, width, position, before, after, blend } = column;
+    let first = shifts.length;
+    let last = -1;
+    for (let i = 0; i < shifts.length; i++) {
+      const bend = before[i] + (after[i] - before[i]) * blend;
+      shifts[i] = Math.round(bend * position * scale);
+      if (shifts[i]) {
+        first = Math.min(first, i);
+        last = i;
+      }
+    }
+    if (last < 0) return;
+
+    const start = Math.max(0, first - 1);
+    const end = Math.min(shifts.length - 1, last + 1);
+    let sourceTop = Math.round(start * stripHeight * scale);
+    const clearBottom = Math.round(Math.min(end * stripHeight, height) * scale);
+    context.clearRect(left, sourceTop, width, clearBottom - sourceTop);
+    let top = sourceTop + shifts[start];
+    // Share successive strip boundaries so the texture stays connected.
+    for (let i = start + 1; i <= end; i++) {
+      const sourceBottom = Math.round(Math.min(i * stripHeight, height) * scale);
+      const bottom = Math.min(clearBottom, Math.max(top, sourceBottom + shifts[i]));
+      if (bottom > top) {
+        context.drawImage(backing, left, sourceTop, width, sourceBottom - sourceTop,
+          left, top, width, bottom - top);
+      }
+      sourceTop = sourceBottom;
+      top = bottom;
+    }
+  }
+
   function paint(time) {
-    const decay = Math.exp(-Math.max(0, time - lastFrame) / 185);
+    const elapsed = Math.max(0, time - lastFrame);
+    const decay = Math.exp(-elapsed / 185);
+    const follow = 1 - Math.exp(-Math.min(elapsed, 32) / 26);
     lastFrame = time;
     let moving = false;
     for (const leaf of leaves) {
-      const { canvas, backing, context, width, height, scale, offsets } = leaf;
-      for (let i = 0; i < offsets.length; i++) offsets[i] *= decay;
-      if (!offsets.some((offset) => Math.abs(offset) >= 0.25)) {
-        offsets.fill(0);
+      const { canvas, backing, context, bends, columns } = leaf;
+      // Work from the base out so each step follows the previous frame closer to the tip.
+      for (let step = 1; step < bendSteps; step++) {
+        const current = bends[step];
+        const outer = bends[step + 1];
+        for (let i = 0; i < current.length; i++) current[i] += (outer[i] - current[i]) * follow;
+      }
+      const tip = bends[bendSteps];
+      for (let i = 0; i < tip.length; i++) tip[i] *= decay;
+      if (!bends.some((rows) => rows.some((offset) => Math.abs(offset) >= 0.25))) {
+        for (const rows of bends) rows.fill(0);
         canvas.hidden = true;
         continue;
       }
       moving = true;
       canvas.hidden = false;
-      context.clearRect(0, 0, width, height);
-      // Share strip boundaries so individual fronds bend without tearing the texture.
-      let top = Math.round(offsets[0] * scale) / scale;
-      for (let i = 1; i < offsets.length; i++) {
-        const start = (i - 1) * stripHeight;
-        const end = Math.min(i * stripHeight, height);
-        const sourceTop = Math.round(start * scale);
-        const sourceBottom = Math.round(end * scale);
-        const bottom = Math.max(top, Math.round((end + offsets[i]) * scale) / scale);
-        if (bottom > top) {
-          context.drawImage(backing, 0, sourceTop, backing.width, sourceBottom - sourceTop,
-            0, top, width, bottom - top);
-        }
-        top = bottom;
-      }
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(backing, 0, 0);
+      for (const column of columns) paintColumn(leaf, column);
     }
     frame = moving ? requestAnimationFrame(paint) : 0;
   }
@@ -89,14 +142,14 @@
       const drift = Math.max(-20, Math.min(20, dy * (0.28 + near * 0.35)));
       const first = Math.min(prior.y, previous.y);
       const last = Math.max(prior.y, previous.y);
-      for (let i = 0; i < leaf.offsets.length; i++) {
+      const tip = leaf.bends[bendSteps];
+      for (let i = 0; i < tip.length; i++) {
         const y = Math.min(i * stripHeight, leaf.height);
         const distance = Math.max(first - y, 0, y - last) / responseRadius;
         const weight = Math.exp(-distance * distance * 2);
         const split = Math.tanh((y - previous.y) / 46);
         const impulse = weight * (drift + spread * split);
-        // Leave a decaying bend in each strip the pointer has passed.
-        leaf.offsets[i] = Math.max(-30, Math.min(30, leaf.offsets[i] + impulse));
+        tip[i] = Math.max(-30, Math.min(30, tip[i] + impulse));
       }
     }
     if (!frame) {
