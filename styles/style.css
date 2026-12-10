@@ -441,10 +441,14 @@ h1 {
   font-size: 22px;
   margin-bottom: 12px;
 }
-#guide-links {
+#guide-links,
+#map-links {
   max-height: min(52dvh, 28rem);
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+#map-links {
+  scrollbar-color: var(--muted) var(--surface);
 }
 .item-index__link {
   min-height: 49px;
@@ -569,21 +573,10 @@ h1 {
   color: #6f2b21;
   border-color: var(--rust);
 }
-.atlas__pin-count {
-  position: absolute;
-  inset: -5px -7px auto auto;
-  display: grid;
-  place-items: center;
-  min-width: 20px;
-  min-height: 20px;
-  padding: 0 3px;
-  border: 1px solid var(--rust-light);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 0.75rem;
-}
 .atlas__missions {
+  max-height: min(38dvh, 17rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -871,6 +864,10 @@ textarea:focus {
     grid-template-columns: 1fr;
     gap: 11px;
   }
+  #map-links {
+    max-height: none;
+    overflow: visible;
+  }
   .episode {
     grid-template-columns: 1.5rem minmax(0, 1fr);
     gap: 10px;
@@ -895,7 +892,8 @@ textarea:focus {
   .guide__card img {
     aspect-ratio: 16/9;
   }
-  .guide__card h2 {
+  .guide__card h2,
+  .atlas__place h2 {
     scroll-margin-top: 80px;
   }
 }

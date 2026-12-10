@@ -318,6 +318,32 @@ async function check(page, width) {
   await page.locator('#guide-links [href="#guide-finale"]').click();
   await page.getByRole("heading", { name: "Трудный выбор", exact: true }).waitFor();
   assert.equal(await page.locator("#guide-links [aria-current] .item-index__number").innerText(), "39");
+  await page.getByRole("link", { name: "На карте", exact: true }).click();
+  await page.waitForURL(/#map-finale$/);
+  await page.getByRole("heading", { name: "Сюжетные задания · 39", exact: true }).waitFor();
+  assert.equal(await page.locator("#map-links a").count(), 39);
+  assert.equal(await page.locator("#place a[aria-current]").getAttribute("href"), "#guide-finale");
+  assert.ok(await fit());
+  if (width === 1440) {
+    const mapRoutes = await page.locator("#map-links a").evaluateAll((links) => links.map((link) => link.hash));
+    const guideRoutes = await page.locator("#guide-links a").evaluateAll((links) => links.map((link) => link.hash));
+    assert.deepEqual(mapRoutes.map((route) => route.replace("#map-", "#guide-")), guideRoutes);
+    const fromPins = [];
+    for (const pin of await page.locator(".atlas__pin").all()) {
+      await pin.click();
+      await pin.and(page.locator('[aria-current="location"]')).waitFor();
+      const links = await page.locator("#place a").evaluateAll((items) => items.map((item) => item.hash));
+      assert.equal(Number(await pin.innerText()), links.length);
+      fromPins.push(...links);
+    }
+    assert.deepEqual(fromPins.sort(), guideRoutes.toSorted());
+    for (const route of mapRoutes) {
+      await page.goto(entry + route);
+      const guide = route.replace("#map-", "#guide-");
+      await page.locator(`#map-links [href="${route}"][aria-current]`).waitFor();
+      await page.locator(`#place [href="${guide}"][aria-current] + p`).waitFor();
+    }
+  }
   await page.goto(entry + "#history");
   await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
   await page.getByRole("button", { name: "Следующее фото" }).click();

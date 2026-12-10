@@ -23,6 +23,7 @@ const ordinal = (index) => String(index + 1).padStart(2, "0");
 const sections = ["history", "guides", "map"];
 const menu = byId("menu");
 const guideLinks = byId("guide-links");
+const mapLinks = byId("map-links");
 const feedback = byId("feedback");
 const lightbox = byId("lightbox");
 const menuButton = byId("menu-open");
@@ -132,16 +133,15 @@ function listLink(target, label, index) {
 guideLinks.innerHTML = missions
   .map((mission, index) => listLink("guide-" + mission.id, mission.title, index))
   .join("");
-byId("map-links").innerHTML = mapSites
-  .map((site, index) => listLink("map-" + site.id, site.name, index))
+byId("map-index-title").textContent = `Сюжетные задания · ${missions.length}`;
+mapLinks.innerHTML = missions
+  .map((mission, index) => listLink("map-" + mission.id, mission.title, index))
   .join("");
 byId("map-pins").innerHTML = mapSites
-  .map(({ id, name, pos: [left, top], missions }, index) => {
-    const count = missions.length;
-    const badge = count > 1 ? `<span class="atlas__pin-count" aria-hidden="true">${count}</span>` : "";
-    const label = count > 1 ? `${name}, заданий: ${count}` : name;
+  .map(({ id, name, pos: [left, top], missions }) => {
+    const label = `${name}, заданий: ${missions.length}`;
     return `<button class="atlas__pin" type="button" data-pin="${id}" aria-label="${label}"
-      style="left:${left}%;top:${top}%">${ordinal(index)}${badge}</button>`;
+      style="left:${left}%;top:${top}%">${missions.length}</button>`;
   })
   .join("");
 
@@ -182,6 +182,14 @@ function markCurrent(selector, value) {
   }
 }
 
+function keepCurrentVisible(list) {
+  const current = list.querySelector("[aria-current]");
+  const listBounds = list.getBoundingClientRect();
+  const linkBounds = current.getBoundingClientRect();
+  if (linkBounds.top < listBounds.top) list.scrollTop -= listBounds.top - linkBounds.top;
+  if (linkBounds.bottom > listBounds.bottom) list.scrollTop += linkBounds.bottom - listBounds.bottom;
+}
+
 function showRoute(initial = false) {
   const hash = location.hash.slice(1);
   if (hash === "main" && activeSection) return;
@@ -189,6 +197,7 @@ function showRoute(initial = false) {
   const section =
     kind === "guide" || kind === "guides" ? "guides" : kind === "map" ? "map" : "history";
   const sectionChanged = section !== activeSection;
+  let detailToFocus;
   for (const id of sections) byId("view-" + id).hidden = id !== section;
   markCurrent("#menu nav a, #edge-nav nav a", "#" + section);
 
@@ -196,32 +205,31 @@ function showRoute(initial = false) {
     const mission = missions.find(({ id }) => id === key) || missions[0];
     renderGuide(mission);
     markCurrent("#guide-links a", "#guide-" + mission.id);
-    const current = guideLinks.querySelector("[aria-current]");
-    const listBounds = guideLinks.getBoundingClientRect();
-    const linkBounds = current.getBoundingClientRect();
-    if (linkBounds.top < listBounds.top) guideLinks.scrollTop -= listBounds.top - linkBounds.top;
-    if (linkBounds.bottom > listBounds.bottom) {
-      guideLinks.scrollTop += linkBounds.bottom - listBounds.bottom;
-    }
+    keepCurrentVisible(guideLinks);
+    detailToFocus = byId("guide-details").querySelector("h2");
   }
   if (section === "map") {
-    const mission = missions.find(({ id, site }) => id === key && site) || missions[0];
+    const selected = missions.find(({ id }) => id === key);
+    const site = mapSites.find(({ id }) => id === (selected?.site ?? key)) || mapSites[0];
+    const mission = selected ?? site.missions[0];
     const mapArt = byId("map-art");
     if (mapArt) mapArt.replaceWith(mapArt.content.cloneNode(true));
-    const site = mapSites.find(({ id }) => id === mission.site);
     renderPlace(site, mission);
-    markCurrent("#map-links a, .atlas__pin", "#map-" + site.id);
+    markCurrent(".atlas__pin", "#map-" + site.id);
+    markCurrent("#map-links a", "#map-" + mission.id);
+    keepCurrentVisible(mapLinks);
+    keepCurrentVisible(byId("place").querySelector(".atlas__missions"));
+    if (mapLinks.contains(document.activeElement)) detailToFocus = byId("place").querySelector("h2");
   }
 
   activeSection = section;
   if (hash === "timeline" || hash === "gallery") {
     const motion = reducedMotion.matches ? "auto" : "smooth";
     byId(hash).scrollIntoView({ behavior: initial ? "auto" : motion });
-  } else if (!initial && section === "guides" && key && matchMedia("(max-width: 669px)").matches) {
-    const heading = byId("guide-details").querySelector("h2");
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView();
+  } else if (!initial && detailToFocus && key && matchMedia("(max-width: 669px)").matches) {
+    detailToFocus.tabIndex = -1;
+    detailToFocus.focus({ preventScroll: true });
+    detailToFocus.scrollIntoView();
   } else if (sectionChanged || hash === "history" || hash === "guides" || hash === "map") {
     window.scrollTo(0, 0);
     if (!initial) byId("main").focus({ preventScroll: true });
