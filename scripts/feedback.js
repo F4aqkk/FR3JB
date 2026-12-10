@@ -14,7 +14,7 @@
 
   function endpoint() {
     const action = form.getAttribute("action") || "";
-    return /^https:\/\/formspree\.io\/f\/[a-z0-9]+\/?$/i.test(action) ? action : "";
+    return /^https:\/\/formsubmit\.co\/ajax\/[a-z0-9]+\/?$/i.test(action) ? action : "";
   }
 
   function setFieldError(field, message) {
@@ -97,7 +97,8 @@
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(15000),
       });
-      if (response.ok) {
+      const payload = response.ok ? await response.json().catch(() => null) : null;
+      if (payload?.success === true || payload?.success === "true") {
         finish("Спасибо! Сообщение отправлено.");
       } else if (response.status === 429) {
         setError("Слишком много попыток. Подожди немного и отправь сообщение ещё раз.");
