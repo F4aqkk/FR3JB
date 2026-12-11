@@ -10,6 +10,9 @@ const screenNames = {
   "map-amanaki": "Карта · Деревня Аманаки", "map-cave": "Карта · Пещера",
   menu: "Меню · История", "menu-guides": "Меню · Гайды", "menu-map": "Меню · Карта",
   "photo-0": "Галерея · Побережье", "photo-1": "Галерея · Аманаки", "photo-2": "Галерея · Пещера",
+  "photo-3": "Галерея · Пожар на аванпосту", "photo-4": "Галерея · Закат над побережьем",
+  "photo-5": "Галерея · Погоня по дороге", "photo-6": "Галерея · Дорога к бухте",
+  "photo-7": "Галерея · Тропическая бухта",
   "feedback-default": "Отзыв · Пустая форма", "feedback-error": "Отзыв · Ошибка",
   "feedback-focus": "Отзыв · Фокус и пример", "feedback-success": "Отзыв · Подтверждение"
 };
@@ -234,7 +237,7 @@ function target(node, navigation, transition = null) {
   return { type: "NODE", destinationId: node.id, navigation, transition };
 }
 
-async function wire(screen, model, all) {
+async function wire(screen, model, all, photoCount) {
   for (const [node, link] of model.controls) {
     importStep = screen + " / " + link;
     const [type, value] = link.split(/:(.*)/s, 2);
@@ -253,8 +256,9 @@ async function wire(screen, model, all) {
     } else if (type === "url") {
       action = { type: "URL", url: value };
     } else if (type === "prev-photo" || type === "next-photo") {
-      const current = Number(screen.slice(-1));
-      const next = (current + (type === "next-photo" ? 1 : 2)) % 3;
+      const current = Number(screen.slice("photo-".length));
+      const step = type === "next-photo" ? 1 : -1;
+      const next = (current + step + photoCount) % photoCount;
       action = target(all.get("photo-" + next).frame, "SWAP");
     } else if (type === "fill") {
       if (screen !== "feedback-focus") action = target(all.get("feedback-focus").frame, "SWAP");
@@ -425,7 +429,8 @@ async function renderLayout(layout, page) {
       frame.numberOfFixedChildren = 1;
     }
   }
-  for (const [key, model] of byName.entries()) await wire(key, model, byName);
+  const photoCount = layout.screens.filter(({ key }) => key.startsWith("photo-")).length;
+  for (const [key, model] of byName.entries()) await wire(key, model, byName, photoCount);
   const start = byName.get("history").frame;
   importStep = layout.name + " / начальный кадр";
   page.flowStartingPoints = [{ nodeId: start.id, name: layout.name + " · мини-вики" }];
