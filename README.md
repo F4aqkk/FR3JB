@@ -9,7 +9,6 @@
 - [Тестирование и публикация, день 9](design/report-day-9.pdf)
 - [Итоговый отчёт по практике (PDF)](design/practice.pdf)
 - [Редактируемый отчёт (DOCX)](<design/Отчёт по учебной практике — FR3JB.docx>)
-- [Презентация для защиты (PPTX)](design/defense.pptx)
 - [Планы по развитию](FUTURE.md)
 
 - [Публичный файл Figma с редактируемыми макетами](https://www.figma.com/design/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088)
