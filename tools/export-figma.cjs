@@ -40,7 +40,7 @@ function readLayers({ selector, overlay }) {
     if (node.id === "learn") return "scroll:timeline";
     if (node.matches("a[href]")) {
       const href = node.getAttribute("href");
-      if (href === "#timeline") return "scroll:timeline";
+      if (href === "#timeline" || href === "#gallery") return "scroll:" + href.slice(1);
       if (href === "#guides") return "screen:guide-escape";
       if (href === "#map") return "screen:map-escape";
       if (href.startsWith("#")) return "screen:" + href.slice(1);
@@ -81,7 +81,7 @@ function readLayers({ selector, overlay }) {
         y: round(line.top - origin.y),
         w: round(line.right - line.left),
         h: round(line.h),
-        text: line.text,
+        text: line.text.replace(/[ \t\n\r\f]+/g, " "),
         family: style.fontFamily.split(",")[0].trim().replace(/["']/g, ""),
         size: parseFloat(style.fontSize),
         weight: Number(style.fontWeight),
@@ -120,10 +120,11 @@ function readLayers({ selector, overlay }) {
         ? null
         : style.borderTopColor;
     const field = node.matches("input, textarea");
-    const asGroup = action || fill || border || node.matches(scope) || field;
-    const innerOrigin = asGroup ? rect : origin;
+    const scroll = style.overflowY === "auto" && node.scrollHeight > node.clientHeight;
+    const asGroup = action || fill || border || node.matches(scope) || field || scroll;
+    const innerOrigin = scroll ? { x: rect.x, y: rect.y - node.scrollTop } : asGroup ? rect : origin;
     const kids = [];
-    if (node.matches("li")) {
+    if (node.matches("ol > li")) {
       const number = [...node.parentElement.children].indexOf(node) + 1;
       kids.push({
         kind: "text",
@@ -171,7 +172,7 @@ function readLayers({ selector, overlay }) {
       gallery__item: "gallery-card",
     };
     const name = node.id || legacyNames[className] || className || tag;
-    const reusable = node.matches(
+    const reusable = !node.querySelector("a[href], button") && node.matches(
       ".button, .button--small, .button--icon, .item-index__link, .episode, .gallery__item, .drawer nav a",
     );
     return [
@@ -183,7 +184,8 @@ function readLayers({ selector, overlay }) {
         border,
         radius,
         borderWidth: focused ? 2 : border ? parseFloat(style.borderTopWidth) : 0,
-        clip: style.overflow === "hidden" || style.overflow === "clip",
+        clip: scroll || style.overflow === "hidden" || style.overflow === "clip",
+        scroll,
         action,
         reusable,
         children: kids,
@@ -244,8 +246,30 @@ async function screen(page, id, key, extras = {}) {
   const overlay = selector !== "body";
   const layers = await page.evaluate(readLayers, { selector, overlay });
   assert.ok(layers.length, key);
+  const { name, routeAlias } = await page.evaluate((screenKey) => {
+    if (screenKey.startsWith("guide-")) {
+      return { name: "Гайд · " + document.querySelector("#guide-details h2").textContent };
+    }
+    if (screenKey.startsWith("map-")) {
+      const mission = document.querySelector("#map-links [aria-current] span:nth-child(2)");
+      const first = document.querySelector("#place .atlas__missions a");
+      const pin = document.querySelector("#map-pins [aria-current]");
+      return {
+        name: "Карта · " + mission.textContent,
+        routeAlias: first.getAttribute("href") === "#guide-" + screenKey.slice(4)
+          ? "map-" + pin.dataset.pin
+          : undefined,
+      };
+    }
+    if (screenKey.startsWith("photo-")) {
+      return { name: "Галерея · " + document.querySelector("#image-title").textContent };
+    }
+    return {};
+  }, key);
   return {
     key,
+    name,
+    routeAlias,
     layers,
     overlay,
     height: await page.evaluate(() => document.documentElement.scrollHeight),
@@ -575,8 +599,11 @@ async function main() {
         screens.push(await screen(page, "guide-" + mission, "guide-" + mission));
       for (const mission of missions)
         screens.push(await screen(page, "map-" + mission, "map-" + mission));
-      if (index === 0)
+      if (index === 0) {
+        await page.goto(entry + "#map-escape");
+        await paint(page);
         await page.screenshot({ path: path.join(output, "map.jpg"), type: "jpeg", quality: 89 });
+      }
       screens.push(await screen(page, "history", "menu", { menu: true }));
       screens.push(await screen(page, "guide-escape", "menu-guides", { menu: true }));
       screens.push(await screen(page, "map-escape", "menu-map", { menu: true }));

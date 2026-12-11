@@ -1,18 +1,12 @@
 /* Runtime of the local Figma Design importer. Bundled with the geometry and photo assets. */
 const palette = {
-  "Фон": "#111917", "Поверхность": "#182420", "Выделенная поверхность": "#1e2e27",
-  "Граница": "#33473e", "Текст": "#f3f2e8", "Вторичный текст": "#b6c4ba",
-  "Акцент": "#efbd72", "Наведение": "#ffd69e", "Нажатие": "#d8a156", "Ошибка": "#ffa897"
+  "Фон": "#191a17", "Поверхность": "#22231e", "Выделенная поверхность": "#303229",
+  "Граница": "#484a3e", "Текст": "#f2eee2", "Вторичный текст": "#c5c3b4",
+  "Акцент": "#e1b58a", "Наведение": "#f1caa4", "Нажатие": "#ca9e75", "Ошибка": "#ffa897"
 };
 const screenNames = {
-  history: "История Джейсона", "guide-escape": "Гайд · Побег", "guide-amanaki": "Гайд · В Аманаки",
-  "guide-cave": "Гайд · Грибы в глубине", "map-escape": "Карта · Лагерь Вааса",
-  "map-amanaki": "Карта · Деревня Аманаки", "map-cave": "Карта · Пещера",
+  history: "История Джейсона",
   menu: "Меню · История", "menu-guides": "Меню · Гайды", "menu-map": "Меню · Карта",
-  "photo-0": "Галерея · Побережье", "photo-1": "Галерея · Аманаки", "photo-2": "Галерея · Пещера",
-  "photo-3": "Галерея · Пожар на аванпосту", "photo-4": "Галерея · Закат над побережьем",
-  "photo-5": "Галерея · Погоня по дороге", "photo-6": "Галерея · Дорога к бухте",
-  "photo-7": "Галерея · Тропическая бухта",
   "feedback-default": "Отзыв · Пустая форма", "feedback-error": "Отзыв · Ошибка",
   "feedback-focus": "Отзыв · Фокус и пример", "feedback-success": "Отзыв · Подтверждение"
 };
@@ -134,6 +128,7 @@ async function frameLook(node, d) {
   }
   if (d.radius) node.cornerRadius = Math.min(d.radius, d.w / 2, d.h / 2);
   node.clipsContent = Boolean(d.clip);
+  if (d.scroll) node.overflowDirection = "VERTICAL";
 }
 
 function arrangeComponent(component, d) {
@@ -221,7 +216,7 @@ async function draw(parent, d, model) {
   }
   position(node, d);
   if (model) {
-    if (d.name === "timeline") model.timeline = node;
+    if (d.name === "timeline" || d.name === "gallery") model.anchors.set(d.name, node);
     if (d.action) model.controls.push([node, d.action]);
   }
   return node;
@@ -248,11 +243,12 @@ async function wire(screen, model, all, photoCount) {
       if (id === "menu" && screen.startsWith("map-")) id = "menu-map";
       action = target((all.get(id) || all.get(value)).frame, "OVERLAY", fade);
     } else if (type === "screen") {
-      if (value !== screen) action = target(all.get(value).frame, "NAVIGATE");
+      const destination = all.get(value).frame;
+      if (destination !== model.frame) action = target(destination, "NAVIGATE");
     } else if (type === "close") {
       action = { type: "CLOSE" };
     } else if (type === "scroll") {
-      action = target(model.timeline, "SCROLL_TO", { type: "SCROLL_ANIMATE", duration: .32, easing: { type: "EASE_OUT" } });
+      action = target(model.anchors.get(value), "SCROLL_TO", { type: "SCROLL_ANIMATE", duration: .32, easing: { type: "EASE_OUT" } });
     } else if (type === "url") {
       action = { type: "URL", url: value };
     } else if (type === "prev-photo" || type === "next-photo") {
@@ -365,7 +361,7 @@ async function moodboard() {
   await label(board, "Острова Рук", 37, 29, 50, palette["Текст"], true);
   await label(board, "Тропический свет, глубокая зелень джунглей и тёплые ориентиры", 38, 101, 16, palette["Вторичный текст"]);
   const images = [
-    ["jason.webp", "Портрет • островной свет"], ["coast.webp", "Побережье • рельеф"],
+    ["jason-hero.jpg", "Портрет • островной свет"], ["coast.webp", "Побережье • рельеф"],
     ["village.webp", "Аманаки • среда"], ["cave.webp", "Пещера • контраст"]
   ];
   for (const [index, [asset, caption]] of images.entries()) {
@@ -403,10 +399,10 @@ async function renderLayout(layout, page) {
   const byName = new Map();
   for (const [index, screen] of layout.screens.entries()) {
     importStep = layout.name + " / " + screen.key;
-    const frame = makeFrame(page, screenNames[screen.key], layout.width, layout.height,
+    const frame = makeFrame(page, screen.name || screenNames[screen.key], layout.width, layout.height,
       (index % 5) * (layout.width + spacing), Math.floor(index / 5) * (layout.height + spacing));
     frame.clipsContent = true;
-    const model = { frame, controls: [] };
+    const model = { frame, controls: [], anchors: new Map() };
     byName.set(screen.key, model);
     if (screen.overlay) {
       const backdrop = makeFrame(frame, "Фон окна", layout.width, layout.height);
@@ -430,7 +426,11 @@ async function renderLayout(layout, page) {
     }
   }
   const photoCount = layout.screens.filter(({ key }) => key.startsWith("photo-")).length;
-  for (const [key, model] of byName.entries()) await wire(key, model, byName, photoCount);
+  const destinations = new Map(byName);
+  for (const { key, routeAlias } of layout.screens) {
+    if (routeAlias && !destinations.has(routeAlias)) destinations.set(routeAlias, byName.get(key));
+  }
+  for (const [key, model] of byName.entries()) await wire(key, model, destinations, photoCount);
   const start = byName.get("history").frame;
   importStep = layout.name + " / начальный кадр";
   page.flowStartingPoints = [{ nodeId: start.id, name: layout.name + " · мини-вики" }];

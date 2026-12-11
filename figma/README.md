@@ -1,6 +1,6 @@
 # Импорт макетов в Figma Design
 
-Готовые макеты доступны в [публичном файле Figma](https://www.figma.com/design/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088). Инструкция ниже позволяет собрать их в новом редактируемом файле.
+Готовые макеты доступны в [публичном файле Figma](https://www.figma.com/design/kcB3ffWogkaavQDMTwFwuB/FR3JB?node-id=1-64). Инструкция ниже позволяет собрать их в новом редактируемом файле.
 
 1. Скачайте репозиторий целиком и распакуйте его. Откройте настольную Figma, войдите в свой аккаунт и создайте пустой файл **Figma Design**.
 2. В меню редактора выберите **Plugins → Development → Import plugin from manifest…** и укажите `figma/manifest.json`.

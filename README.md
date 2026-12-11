@@ -11,14 +11,13 @@
 - [Редактируемый отчёт (DOCX)](<design/Отчёт по учебной практике — FR3JB.docx>)
 - [Планы по развитию](FUTURE.md)
 
-- [Публичный файл Figma с редактируемыми макетами](https://www.figma.com/design/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088)
-- [Интерактивный прототип Figma](https://www.figma.com/proto/aC6sHPiiwXVCBjo3ybBvZv/FR3JB?node-id=2-2088&starting-point-node-id=2%3A2088&page-id=0%3A1)
+- [Публичный файл Figma с редактируемыми макетами](https://www.figma.com/design/kcB3ffWogkaavQDMTwFwuB/FR3JB?node-id=1-64)
+- [Интерактивный прототип Figma](https://www.figma.com/proto/kcB3ffWogkaavQDMTwFwuB/FR3JB?node-id=1-64&scaling=min-zoom&content-scaling=fixed&starting-point-node-id=1%3A64&page-id=0%3A1)
 - [Отчёт по дням 2–4](design/report.pdf)
 - [Отчёт по дням 5–8](design/report-days-5-8.pdf)
 - [Исходник для Figma и инструкция по импорту](figma/README.md)
 - [Браузерный прототип](prototype/index.html) — скачайте или клонируйте репозиторий и откройте этот файл в браузере.
 - [Мудборд и источники](design/SOURCES.md)
-- [Сценарии для проверки с одногруппниками](design/usability.md)
 
 ## Скриншоты опубликованного сайта
 
