@@ -4,7 +4,7 @@
 
 Учебная мини-вики Far Cry 3 о Джейсоне Броди. Из события в биографии можно перейти к прохождению задания, а затем найти место действия на карте островов Рук.
 
-- [Актуальное техническое задание с вайрфреймами (PDF)](design/specification-current.pdf) · [Скачать DOCX](https://github.com/F4aqkk/FR3JB/raw/refs/heads/main/design/%D0%A2%D0%B5%D1%85%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5%20%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%BE%20%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B9%20%D0%BF%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D0%B5%20%E2%80%94%20FR3JB.docx)
+- [Актуальное техническое задание со скриншотами сайта (PDF)](design/specification-current.pdf) · [Скачать DOCX](https://github.com/F4aqkk/FR3JB/raw/refs/heads/main/design/%D0%A2%D0%B5%D1%85%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5%20%D0%B7%D0%B0%D0%B4%D0%B0%D0%BD%D0%B8%D0%B5%20%D0%BF%D0%BE%20%D1%83%D1%87%D0%B5%D0%B1%D0%BD%D0%BE%D0%B9%20%D0%BF%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%BA%D0%B5%20%E2%80%94%20FR3JB.docx)
 - [Техническое задание первого дня (PDF)](design/specification.pdf)
 - [Тестирование и публикация, день 9](design/report-day-9.pdf)
 - [Итоговый отчёт по практике (PDF)](design/practice.pdf)
@@ -20,6 +20,8 @@
 - [Браузерный прототип](prototype/index.html) — скачайте или клонируйте репозиторий и откройте этот файл в браузере.
 - [Мудборд и источники](design/SOURCES.md)
 - [Сценарии для проверки с одногруппниками](design/usability.md)
+
+## Скриншоты опубликованного сайта
 
 | Десктоп · 1440 px | Планшет · 820 px | Телефон · 390 px |
 | --- | --- | --- |
