@@ -36,6 +36,18 @@
 - Схема островов Рук и иконки сделаны для проекта. Схема показывает связь мест с заданиями в условном масштабе.
 - Тексты написаны своими словами. Названия и порядок игровых действий сверены по страницам [Make a Break for It](https://farcry.fandom.com/wiki/Make_a_Break_for_It), [Down in Amanaki Town](https://farcry.fandom.com/wiki/Down_in_Amanaki_Town) и [Mushrooms in the Deep](https://farcry.fandom.com/wiki/Mushrooms_in_the_Deep).
 
+## Фотографии фауны, лесов и поселений
+
+Для сайта уменьшены размеры файлов и выполнено преобразование в WebP. В галерее превью кадрируются под размер карточек.
+
+- Суматранский тигр, Mehgan Murphy. [Оригинал](https://commons.wikimedia.org/wiki/File:Sumatran_Tiger_at_Smithsonian%27s_National_Zoo.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Шлемоносный казуар, Dave Kimble. [Оригинал и условия общественного достояния](https://commons.wikimedia.org/wiki/File:Southern_Cassowary_in_rainforest.jpg).
+- Комодский варан, Charles J. Sharp. [Оригинал](https://commons.wikimedia.org/wiki/File:Komodo_dragon_(Varanus_komodoensis).jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Деревня Ваэ-Ребо, Jakub Hałun. [Оригинал](https://commons.wikimedia.org/wiki/File:Wae_Rebo_village,_Flores_Island,_Indonesia,_20250824_0625_2975.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Деревня Кете-Кесу, Kondephy. [Оригинал](https://commons.wikimedia.org/wiki/File:Tana_Toraja,_Kete_Kesu_Houses.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Тропический лес долины Данум, Gido. [Оригинал](https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
+- Мангровый лес Джакарты, Bhismaprakasa. [Оригинал](https://commons.wikimedia.org/wiki/File:Terowongan_Hutan_Mangrove.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Биография и прохождение
 
 - Общий контекст истории — [Far Cry 3 на сайте Ubisoft](https://www.ubisoft.com/en-us/games/far-cry-3) и [сюжетный трейлер Ubisoft](https://www.youtube.com/watch?v=wEZfi1QfdIE). Родственные связи и биография сверены со [справочником персонажей Prima Games](https://primagames.com/eguides/far-cry-3-with-interactive-map-eguide/essentials/cast-of-characters/cast-of-characters).

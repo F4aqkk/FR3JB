@@ -112,6 +112,15 @@
           </div>
           <div class="gallery" id="gallery-items"></div>
         </section>
+        <section class="story-section" aria-labelledby="field-photos-title">
+          <div class="story-section__heading">
+            <h2 id="field-photos-title">Фауна, леса и поселения</h2>
+          </div>
+          <p class="gallery__intro">
+            Животные, знакомые по Far Cry 3, и пейзажи Юго-Восточной Азии на реальных снимках.
+          </p>
+          <div class="gallery gallery--photos" id="field-photos"></div>
+        </section>
       </section>
       <section id="view-guides" hidden>
         <div class="page-heading">
@@ -131,14 +140,18 @@
           <p>Выбери задание из списка или нажми на метку района.</p>
         </div>
         <div class="atlas">
-          <div class="atlas__figure" id="map-figure" role="group" aria-labelledby="map-caption">
-            <template id="map-art"
-              ><img src="assets/rook-map.webp" alt="" width="800" height="560"
-            /></template>
-            <span class="atlas__north" aria-hidden="true">↑<small>С</small></span>
-            <div id="map-pins"></div>
-            <p class="atlas__legend" id="map-caption">Острова Рук · схема районов без масштаба</p>
-          </div>
+          <figure>
+            <div class="atlas__figure" id="map-figure">
+              <template id="map-art"
+                ><img src="assets/rook-map.webp" alt="" width="800" height="560"
+              /></template>
+              <span class="atlas__north" aria-hidden="true">↑<small>С</small></span>
+              <div id="map-pins"></div>
+            </div>
+            <figcaption class="atlas__legend" id="map-caption">
+              Острова Рук · схема районов без масштаба
+            </figcaption>
+          </figure>
           <aside class="atlas__sidebar" aria-labelledby="map-index-title">
             <div class="panel atlas__place" id="place" aria-live="polite"></div>
             <div class="panel item-index">
@@ -167,6 +180,9 @@
         </button>
       </div>
       <img id="lightbox-image" src="assets/coast.webp" alt="" loading="lazy" />
+      <p class="lightbox__credit" id="image-credit" hidden>
+        <a id="image-source"></a> · <a id="image-license"></a>
+      </p>
       <div class="lightbox__controls">
         <button type="button" class="button--small" id="image-prev" aria-label="Предыдущее фото">
           ←</button

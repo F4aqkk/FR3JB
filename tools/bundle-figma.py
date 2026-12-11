@@ -13,7 +13,7 @@ assets = {
     source.name: b64encode(source.read_bytes()).decode("ascii")
     for source in sorted(assets_dir.glob("*.jpg"))
 }
-for source in sorted(assets_dir.glob("*.webp")):
+for source in sorted(assets_dir.rglob("*.webp")):
     if source.stem == "palm-fronds":
         continue
     with Image.open(source) as image:

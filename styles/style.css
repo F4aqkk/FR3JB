@@ -410,6 +410,31 @@ h1 {
   color: var(--amber);
   font-size: 18px;
 }
+.gallery__intro {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.gallery--photos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+.gallery--photos .gallery__item {
+  display: block;
+  align-content: start;
+  background: var(--surface);
+}
+.gallery--photos .gallery__item:first-child {
+  grid-column: span 2;
+  grid-row: auto;
+}
+.gallery--photos .gallery__item img {
+  width: 100%;
+  height: clamp(110px, 18vw, 216px);
+  aspect-ratio: auto;
+}
+.gallery--photos .gallery__item:first-child img {
+  object-position: center 36%;
+}
 .page-heading {
   padding: 6px 0 22px;
 }
@@ -545,13 +570,8 @@ h1 {
   margin-top: 6px;
 }
 .atlas__legend {
-  position: absolute;
-  left: 3%;
-  bottom: 5%;
-  padding: 5px 8px;
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--ink);
+  margin-top: 8px;
+  color: var(--muted);
   font-size: 0.75rem;
 }
 .atlas__pin {
@@ -723,6 +743,23 @@ dialog::backdrop {
   aspect-ratio: 16/9;
   max-height: 62dvh;
 }
+.lightbox .lightbox__photo {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: auto;
+  margin-inline: auto;
+  object-fit: contain;
+}
+.lightbox__credit {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.lightbox__credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .lightbox__controls {
   margin-top: 11px;
   display: flex;
@@ -863,6 +900,16 @@ textarea:focus {
   .atlas__sidebar {
     grid-template-columns: 1fr;
     gap: 11px;
+  }
+  .gallery--photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gallery--photos .gallery__item:first-child img {
+    height: clamp(144px, 42vw, 216px);
+  }
+  .gallery--photos .gallery__caption {
+    gap: 5px;
+    padding-inline: 9px;
   }
   #map-links {
     max-height: none;
