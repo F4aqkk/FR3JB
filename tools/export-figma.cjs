@@ -380,10 +380,13 @@ async function checkFeedbackTransport(page) {
     requests++;
     assert.equal(route.request().method(), "POST");
     assert.equal(route.request().headers().accept, "application/json");
-    const payload = route.request().postData();
-    for (const field of ["name", "email", "message"])
-      assert.ok(payload.includes('name="' + field + '"'));
-    assert.ok(payload.includes("anna@example.com"));
+    assert.match(route.request().headers()["content-type"], /^application\/x-www-form-urlencoded\b/);
+    const payload = new URLSearchParams(route.request().postData());
+    const pageUrl = new URL(site);
+    assert.equal(payload.get("name"), "Анна");
+    assert.equal(payload.get("email"), "anna@example.com");
+    assert.equal(payload.get("message"), "Проверка отправки");
+    assert.equal(payload.get("_url"), pageUrl.origin === "null" ? null : pageUrl.origin + pageUrl.pathname);
     if (requests === 1) {
       await firstReply;
       await route.fulfill({ status: 429, json: {}, headers: { "access-control-allow-origin": "*" } });

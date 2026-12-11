@@ -85,8 +85,11 @@
       return;
     }
 
-    const data = new FormData(form);
+    const data = new URLSearchParams();
     for (const field of fields) data.set(field.name, field.value.trim());
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      data.set("_url", location.origin + location.pathname);
+    }
     pending = true;
     submit.disabled = true;
     submit.textContent = "Отправка…";
