@@ -95,7 +95,7 @@
         method: form.method,
         body: data,
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(60000),
       });
       const payload = response.ok ? await response.json().catch(() => null) : null;
       if (payload?.success === true || payload?.success === "true") {
@@ -105,8 +105,11 @@
       } else {
         setError("Сервис не принял сообщение. Попробуй отправить его ещё раз.");
       }
-    } catch {
-      setError("Не удалось связаться с сервисом. Проверь интернет и попробуй снова.");
+    } catch (error) {
+      const message = error.name === "TimeoutError"
+        ? "Сервис не подтвердил отправку. Подожди немного перед повторной попыткой."
+        : "Не удалось связаться с сервисом. Проверь интернет и попробуй снова.";
+      setError(message);
     } finally {
       pending = false;
       submit.disabled = false;
