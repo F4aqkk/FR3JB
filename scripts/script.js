@@ -1,11 +1,4 @@
-const { gallery, fieldPhotos, missions, sites } = window.WIKI;
-const photos = [...gallery, ...fieldPhotos];
-const photoLicenses = {
-  "CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
-  "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
-  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
-};
+const { gallery, missions, sites } = window.WIKI;
 const mapSites = Object.entries(sites).map(([id, site]) => ({
   id,
   ...site,
@@ -101,21 +94,22 @@ byId("episodes").innerHTML = missions
   })
   .join("");
 
-function renderGallery(items, startIndex, previewSuffix = "") {
-  return items
-    .map(
-      ([id, label, alt], index) => `
-        <button class="gallery__item" type="button" data-photo="${startIndex + index}"
-          aria-label="Увеличить: ${label}">
-          <img src="assets/${id}${previewSuffix}.webp" width="900" height="600" loading="lazy" alt="${alt}">
-          <span class="gallery__caption">${label}<b aria-hidden="true">↗</b></span>
-        </button>`,
-    )
-    .join("");
-}
-
-byId("gallery-items").innerHTML = renderGallery(gallery, 0);
-byId("field-photos").innerHTML = renderGallery(fieldPhotos, gallery.length, "-preview");
+byId("gallery-items").innerHTML = gallery
+  .map(
+    ([id, label, alt], index) =>
+      '<button class="gallery__item" data-photo="' +
+      index +
+      '" aria-label="Увеличить: ' +
+      label +
+      '"><img src="assets/' +
+      id +
+      '.webp" width="900" height="600" loading="lazy" alt="' +
+      alt +
+      '"><span class="gallery__caption">' +
+      label +
+      '<b aria-hidden="true">↗</b></span></button>',
+  )
+  .join("");
 
 // Animate each story or gallery card once, the first time it enters the viewport.
 const revealCards = new IntersectionObserver(
@@ -243,23 +237,13 @@ function showRoute(initial = false) {
 }
 
 async function updatePhoto(index) {
-  photoIndex = (index + photos.length) % photos.length;
-  const [id, title, alt, credit] = photos[photoIndex];
+  photoIndex = (index + gallery.length) % gallery.length;
+  const [id, title, alt] = gallery[photoIndex];
   byId("image-title").textContent = title;
   const picture = byId("lightbox-image");
   picture.src = "assets/" + id + ".webp";
   picture.alt = alt;
-  picture.classList.toggle("lightbox__photo", Boolean(credit));
-  byId("image-credit").hidden = !credit;
-  if (credit) {
-    const sourceLink = byId("image-source");
-    sourceLink.textContent = credit.author;
-    sourceLink.href = credit.source;
-    const licenseLink = byId("image-license");
-    licenseLink.textContent = credit.license;
-    licenseLink.href = photoLicenses[credit.license] ?? credit.source;
-  }
-  byId("counter").textContent = photoIndex + 1 + " из " + photos.length;
+  byId("counter").textContent = photoIndex + 1 + " из " + gallery.length;
   photoTransition?.cancel();
   if (!lightbox.open || reducedMotion.matches) return;
   const source = picture.src;
@@ -314,7 +298,7 @@ byId("map-pins").addEventListener("click", (event) => {
   const pin = event.target.closest("[data-pin]");
   if (pin) location.hash = "map-" + pin.dataset.pin;
 });
-byId("view-history").addEventListener("click", (event) => {
+byId("gallery-items").addEventListener("click", (event) => {
   const card = event.target.closest("[data-photo]");
   if (!card) return;
   updatePhoto(Number(card.dataset.photo));

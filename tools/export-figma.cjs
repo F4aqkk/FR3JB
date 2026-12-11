@@ -14,6 +14,8 @@ const builds = [
   { name: "Планшет", width: 820, height: 1024 },
   { name: "Телефон", width: 390, height: 844 },
 ];
+const photos = ["Побережье Рук", "Окрестности Аманаки", "Прибрежная пещера"];
+
 function readLayers({ selector, overlay }) {
   const element = document.querySelector(selector);
   const rootRect = overlay ? { x: 0, y: 0 } : element.getBoundingClientRect();
@@ -355,32 +357,11 @@ async function check(page, width) {
   await page.goto(entry + "#history");
   await page.getByRole("button", { name: "Увеличить: Побережье Рук" }).click();
   await page.getByRole("button", { name: "Следующее фото" }).click();
-  assert.equal(await page.locator("#counter").innerText(), "2 из 10");
+  assert.equal(await page.locator("#counter").innerText(), "2 из 3");
   await page.keyboard.press("ArrowRight");
-  assert.equal(await page.locator("#counter").innerText(), "3 из 10");
-  await page.keyboard.press("ArrowRight");
-  assert.equal(await page.locator("#image-title").innerText(), "Суматранский тигр");
-  assert.ok(await page.locator("#image-credit").isVisible());
+  assert.equal(await page.locator("#counter").innerText(), "3 из 3");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#lightbox").isVisible(), false);
-  if (width === 320) {
-    const cards = page.locator("#field-photos [data-photo]");
-    assert.equal(await cards.count(), 7);
-    for (const [index, card] of (await cards.all()).entries()) {
-      await card.scrollIntoViewIfNeeded();
-      await card.locator("img").evaluate((image) => image.decode());
-      assert.ok(await card.locator(".gallery__caption").evaluate((caption) => caption.scrollWidth <= caption.clientWidth));
-      await card.tap();
-      assert.equal(await page.locator("#counter").innerText(), `${index + 4} из 10`);
-      const photoWidth = await page.locator("#lightbox-image").evaluate(async (image) => {
-        await image.decode();
-        return image.naturalWidth;
-      });
-      assert.ok(photoWidth >= 1200);
-      assert.equal(await page.locator("#image-credit a[href]").count(), 2);
-      await page.keyboard.press("Escape");
-    }
-  }
   await page.locator(".site-footer [data-feedback]").click();
   await page.getByRole("button", { name: /Отправить/ }).click();
   assert.equal(await page.locator("#name-error").innerText(), "Заполни это поле.");
@@ -582,7 +563,6 @@ async function main() {
     for (const [index, layout] of builds.entries()) {
       const page = await browser.newPage({ viewport: layout, reducedMotion: "reduce" });
       const screens = [await screen(page, "history", "history")];
-      const photoCount = await page.locator("[data-photo]").count();
       const missions = await page
         .locator("#guide-links a")
         .evaluateAll((links) => links.map((link) => link.hash.slice("#guide-".length)));
@@ -600,7 +580,7 @@ async function main() {
       screens.push(await screen(page, "history", "menu", { menu: true }));
       screens.push(await screen(page, "guide-escape", "menu-guides", { menu: true }));
       screens.push(await screen(page, "map-escape", "menu-map", { menu: true }));
-      for (let photo = 0; photo < photoCount; photo++) {
+      for (let photo = 0; photo < photos.length; photo++) {
         screens.push(await screen(page, "history", "photo-" + photo, { photo }));
       }
       for (const state of ["default", "error", "focus", "success"]) {
